@@ -61,4 +61,22 @@ The final title takes its name from the mission and the way the Sentinel brings 
 
 ![Cannonfall menu in Decentraland Explorer](images/15-cannonfall-menu.jpg)
 
+## 30 Nov · Rebuild the cannon chamber
+
+The weapons deck became a machinery bay with a recessed cannon housing, port cooling turbines, starboard press access and exposed crucible ribs. All thirty-six deck sections continue to fall independently, with a collision support for each plate.
+
+![The new cannon chamber during the Last Stand](images/16-cannon-chamber.webp)
+
+## 30 Nov · Rebuild Meridian and the cinematic sets
+
+The alien warship gained a graphite keel, recessed drive housings and layered armor across the underside. Warm apartment windows and canal lamps distinguish the city from the ship. Meridian shares the same streets and waterways across the opening, victory and defeat, and the city lights respond in separate power sectors. The Hard celebration uses consolidated hardwood and upholstered furniture.
+
+| Canal 07 | Boarding the warship |
+| --- | --- |
+| ![Canal 07, the transit shelter and the inhabited city blocks](images/17-meridian-canal.webp) | ![The boarding skiff approaches the breach under the invader's hull](images/18-boarding-breach.webp) |
+
+| The orbital strike | Power returns |
+| --- | --- |
+| ![The orbital cannon hits the signal tower and sends a shock front across the city](images/19-orbital-strike.webp) | ![Meridian's lights come back after the warship is destroyed](images/20-meridian-relief.webp) |
+
 [How to play](PLAYER-GUIDE.md) · [Game Design Document](../design/gdd.md) · [Assets and licenses](../CREDITS.md)

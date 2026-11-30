@@ -189,6 +189,9 @@ def write_model(stem, label, coating=None):
         attributes = {"POSITION": accessor(buffer, views, accessors, positions),
                       "NORMAL": accessor(buffer, views, accessors, normals)}
         surface = materials[material]
+        if stem in {"alien-warship", "boarding-skiff"}:
+            pbr = {**surface["pbrMetallicRoughness"], "metallicFactor": .19, "roughnessFactor": .79}
+            surface = {**surface, "pbrMetallicRoughness": pbr}
         if coating and material in (ARMOR, FACET, TRIM):
             attributes["TEXCOORD_0"] = accessor(buffer, views, accessors, [
                 coating_uv(vertex, normal) for vertex, normal in geometry[material]])
@@ -234,6 +237,13 @@ def breach_corners(outline):
 
 
 def warship():
+    # Longitudinal armor, a shadow gap and a second skin make the keel legible from below.
+    plate([(-.32, -13.3), (.32, -13.3), (1.85, -7.2), (2.0, -3.1),
+           (-2.0, -3.1), (-1.85, -7.2)], -2.34, -1.89, cz=-6.9,
+          inset=.92, skin=RECESS, underside=FACET)
+    plate([(-.22, -12.6), (.22, -12.6), (1.26, -7.4), (1.36, -3.6),
+           (-1.36, -3.6), (-1.26, -7.4)], -2.49, -2.31, cz=-7.2,
+          inset=.91, skin=TRIM, underside=ARMOR)
     plate([(0, -15.2), (3.55, -8), (5.7, -1.1), (6.1, 5.5), (4.1, 12.8),
            (-4.1, 12.8), (-6.1, 5.5), (-5.7, -1.1), (-3.55, -8)], -1.28, 1.29, cz=1.25)
     plate([(0, -12.4), (2.05, -6), (3.7, 6.4), (2.2, 11.9),
@@ -255,6 +265,17 @@ def warship():
               -1.88, -1.46, 13.3, -5.2, .83, ARMOR, FACET)
         shell([(12.41, -1.38), (14.28, -2.73), (14.16, 5.55), (13.18, 7.65), (11.82, 6.22)],
               -.06, 1.28, 13.6, 2.04, .73, ARMOR)
+        # Break the flat wing into a thick leading spar and three nested thrust ribs.
+        shell([(5.45, -4.32), (10.05, -6.1), (11.38, -5.55), (9.65, -3.84),
+               (6.60, -2.90)], -2.20, -1.63, 8.38, -4.5, .89, RECESS, FACET)
+        shell([(6.04, -4.27), (10.23, -5.76), (10.74, -5.32), (9.52, -4.39),
+               (6.65, -3.45)], -2.36, -2.16, 8.35, -4.5, .91, FACET, ARMOR)
+        for z, width in ((5.05, 1.08), (6.30, 1.34), (7.70, 1.53)):
+            shell([(6.55, z - .26), (9.45 + width, z - .78),
+                   (9.76 + width, z - .15), (7.64, z + .58)],
+                  -1.96, -1.06, 8.72, z, .89, RECESS, FACET)
+            strip(side * (9.5 + width * .38), -1.975, z - .26, .045, .30,
+                  ION, side * .55)
         for j in range(5):
             z = -5.65 + j * 2.32
             x = 14.07 + .11 * (1 - abs(j - 1) / 3)
@@ -290,6 +311,11 @@ def warship():
         for i in range(4):
             strip(side * (.5 + i * .42), -2.054, -11.0 + i * 1.16, .041, .33, COIL, side * .12)
             strip(side * (2.4 + i * .18), 1.56, -2.2 + i * 1.1, .064, .30, ION)
+        for i in range(6):
+            z = -9.14 + i * .95
+            x = side * (.59 + i * .092)
+            strip(x, -2.503, z, .17, .065, RECESS, side * .07)
+            strip(x + side * .045, -2.506, z + .09, .122, .017, TRIM, side * -.04)
         # Recessed drives retain a readable cool trail against the hot cannon.
         for x, y, z, width in ((12.2, -.32, 9.10, 1.19), (4.84, -.41, 11.45, .85)):
             hoop([(width, -.62, ARMOR), (width * 1.10, .36, FACET), (width, .64, TRIM),
@@ -309,6 +335,38 @@ def warship():
     for material in geometry:
         material[:] = [((x - bay_x, y, z - bay_z), normal) for (x, y, z), normal in material]
     write_model("warship-breach-panel", "Port wing access panel")
+
+
+def skiff():
+    plate([(-.29, -1.12), (.29, -1.12), (.58, -.65), (.50, .34),
+           (.26, .91), (0, 1.11), (-.26, .91), (-.50, .34), (-.58, -.65)],
+          -.17, .17, cz=-.22, inset=.81, skin=TRIM)
+    plate([(-.37, -.54), (.37, -.54), (.37, .22), (.16, .76),
+           (-.16, .76), (-.37, .22)], .15, .42, cz=.03, inset=.61, skin=RECESS, underside=FACET)
+    for side in (-1, 1):
+        points = [(side * x, z) for x, z in ((.32, -.88), (.96, -.78), (.89, -.26), (.48, .25))]
+        plate(points, -.055, .13, side * .62, -.45, .89, skin=FACET)
+        nacelle = [(side * x, z) for x, z in ((.37, -1.10), (.66, -1.08), (.69, -.70),
+                                              (.56, -.37), (.40, -.47))]
+        plate(nacelle, -.19, .18, side * .53, -.81, .90, skin=TRIM, underside=FACET)
+        hoop([(.139, -.05, TRIM), (.108, 0, RECESS), (.092, -.024, ION), (0, -.026, ION)],
+             (side * .52, -.015, -1.12), turns=10)
+        strip(side * .70, .132, -.47, .021, .22, ION, side * -.08)
+        strip(side * .24, -.177, .36, .038, .19, ION, side * -.059)
+        strip(side * .36, .176, .21, .027, .30, COPPER, side * -.085)
+        face(TRIM, (0, .316, .67), (side * .17, .322, .32), (side * .24, .288, .09), (0, .253, .67))
+    write_model("boarding-skiff", "Meridian boarding skiff")
+
+
+def armor_fragment():
+    hull = [(-.51, -.13), (-.38, -.59), (.19, -.52), (.50, -.29), (.44, .27), (.04, .50), (-.46, .35)]
+    plate(hull, -.11, .091, cz=-.08, inset=.87)
+    plate([(-.33, -.05), (-.13, -.46), (.31, -.28), (.20, .38), (-.23, .22)],
+          -.16, -.106, cz=-.03, inset=.85, skin=RECESS)
+    for x in (-.21, .20):
+        strip(x, -.164, -.135, .040, .23, FACET, .074)
+    strip(.15, .094, .058, .036, .26, COIL, -.13)
+    write_model("warship-fragment", "Ruptured warship armor")
 
 
 def emitter(disabled=False):
@@ -386,7 +444,7 @@ def periodic_noise(seed):
 
 
 def night_texture():
-    width, height = 1024, 512
+    width, height = 512, 512
     image = Image.new("RGB", (width, height))
     cloud = periodic_noise(908)
     pixels = []
@@ -404,7 +462,7 @@ def night_texture():
                                 for zenith, low, glow, floor in zip((8, 11, 26), (27, 29, 52), (21, 17, 26), (10, 10, 16))))
     image.putdata(pixels)
     rng = random.Random(341)
-    for _ in range(420):
+    for _ in range(255):
         x = rng.randrange(width)
         y = rng.randrange(int(height * .56))
         light = rng.uniform(13, 78) * (1 - y / height)
@@ -430,8 +488,8 @@ def fog_texture():
             veil = cloud(2 * u + broad * .1, .25 + v * .50)
             bank = smooth(v / .53) * (1 - smooth((v - .69) / .31))
             wisps = math.exp(-((v - .57 - (broad - .5) * .40) / .21) ** 2)
-            density = bank * (.25 + .37 * broad + .37 * wisps * veil)
-            pixels.append((round(29 + 18 * broad), round(31 + 15 * broad), round(55 + 23 * broad), round(255 * density)))
+            density = bank * (.34 + .42 * broad + .30 * wisps * veil)
+            pixels.append((round(21 + 15 * broad), round(25 + 16 * broad), round(43 + 24 * broad), round(255 * density)))
     image.putdata(pixels)
     return image
 
@@ -501,6 +559,8 @@ def meridian_atmosphere():
 if __name__ == "__main__":
     if "--atmosphere-only" not in sys.argv:
         warship()
+        skiff()
+        armor_fragment()
         emitter()
         emitter(disabled=True)
         receiver()

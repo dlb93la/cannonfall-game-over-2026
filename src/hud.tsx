@@ -661,11 +661,19 @@ function JudgePanel({ view, actions, width, height, touch, safe }: { view: Hud; 
   </UiEntity>
 }
 
-function JudgeDock({ view, actions, width, safe }: { view: Hud; actions: JudgeActions; width: number; safe?: Inset }) {
-  const available = width - (safe?.left ?? 0) - (safe?.right ?? 0)
-  const dockWidth = Math.min(view.judgeDock ? 578 : 315, available - 20)
+const judgeDockBottom = 15
+
+function judgeDockLayout(available: number, expanded: boolean) {
+  const dockWidth = Math.min(expanded ? 578 : 315, available - 20)
   const inner = dockWidth - 18
   const compact = inner < 478
+  const height = 18 + 32 + (expanded ? (compact ? 2 * (29 + 5) : 33 + 5) + 29 + 6 : 0)
+  return { dockWidth, inner, compact, height }
+}
+
+function JudgeDock({ view, actions, width, safe }: { view: Hud; actions: JudgeActions; width: number; safe?: Inset }) {
+  const available = width - (safe?.left ?? 0) - (safe?.right ?? 0)
+  const { dockWidth, inner, compact } = judgeDockLayout(available, view.judgeDock)
   const place = (safe?.left ?? 0) + (available - dockWidth) / 2
   const activeKey = view.status === 'opening' ? 'opening' : view.status === 'won' ? 'victory' :
     view.status === 'lost' ? 'defeat' : view.phase
@@ -679,7 +687,7 @@ function JudgeDock({ view, actions, width, safe }: { view: Hud; actions: JudgeAc
         primary={id === activeKey} onClick={() => actions.destination(id)} />
     </UiEntity>)}
   </UiEntity>
-  return <UiEntity uiTransform={{ positionType: 'absolute', position: { left: place, bottom: (safe?.bottom ?? 0) + 15 },
+  return <UiEntity uiTransform={{ positionType: 'absolute', position: { left: place, bottom: (safe?.bottom ?? 0) + judgeDockBottom },
     width: dockWidth, flexDirection: 'column', padding: 8, zIndex: 11, pointerFilter: 'block',
     borderWidth: { top: 2, right: 1, bottom: 1, left: 1 }, borderColor: edge }}
     uiBackground={{ color: Color4.create(.018, .035, .049, .97) }} onMouseDown={() => {}}>
@@ -1263,7 +1271,12 @@ export function installHud(view: Hud, start: (mode: PlayMode) => void,
     const canRetry = view.endedAge >= reveal
     const earlyReplay = ended && !canRetry && view.earlyReplay
     const filmActions = (view.skipFilm || earlyReplay) && !view.celebration && !view.judgePanel && !view.judgePaused
-    const filmCaptionBottom = safe ? safe.bottom + (filmActions ? view.skipConfirm ? 130 : 78 : 24) : undefined
+    const showJudgeDock = view.judgeRound && !view.judgePanel && !view.celebration && !lobby
+    const dockClearance = showJudgeDock && viewport ?
+      judgeDockBottom + judgeDockLayout(viewport.contentWidth, view.judgeDock).height + 12 : 0
+    const filmActionsBottom = Math.max(18, dockClearance)
+    const filmCaptionBottom = safe ? safe.bottom + (filmActions ? filmActionsBottom + (view.skipConfirm ? 112 : 60) :
+      Math.max(24, dockClearance)) : undefined
     const filmActionsWidth = view.skipConfirm ? Math.min(350, viewport?.contentWidth ?? 350) : earlyReplay ? 310 : 166
     const skipButtonWidth = Math.floor((filmActionsWidth - 40) / 2)
     const defeatFilm = view.status === 'lost' && !canRetry
@@ -1418,7 +1431,7 @@ export function installHud(view: Hud, start: (mode: PlayMode) => void,
         {filmActions && <UiEntity uiTransform={{
           positionType: 'absolute', position: safe ? {
             left: centeredLeft(Math.min(filmActionsWidth, viewport?.contentWidth ?? filmActionsWidth)),
-            bottom: safe.bottom + 18,
+            bottom: safe.bottom + filmActionsBottom,
           } : { right: '6%', bottom: '13%' },
           flexDirection: safe && (viewport?.contentWidth ?? 310) < filmActionsWidth ? 'column' : 'row',
           pointerFilter: 'none' }}>
@@ -1503,7 +1516,7 @@ export function installHud(view: Hud, start: (mode: PlayMode) => void,
 
         </UiEntity>}
         {view.judgeClock && <JudgeClock time={view.judgeClock} paused={view.judgePaused} compact={compact} safe={safe} />}
-        {view.judgeRound && !view.judgePanel && !view.celebration && !lobby &&
+        {showJudgeDock &&
           <JudgeDock view={view} actions={judge} width={width} safe={safe} />}
         {view.judgePanel && <JudgePanel view={view} actions={judge} width={width} height={height} touch={touch} safe={safe} />}
         {hurt > 0 && running && <UiEntity uiTransform={{

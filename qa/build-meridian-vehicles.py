@@ -109,10 +109,18 @@ def ferry():
               (side*.33, .625, 1.79), (side*.16, .600, 2.01)], .193)
         box("dark", side*.436, .067, -2.015, .36, .22, .21)
         prism("steel", (side*.424, .069, -2.034), (side*.42, .069, -2.135), .125, .093, sides=8)
-        prism("light_cyan", (side*.42, .068, -2.13), (side*.42, .068, -2.141), .088, .057, sides=8)
+        prism("light_cyan", (side*.42, .068, -2.13), (side*.42, .068, -2.141), .042, .039, sides=8)
         box("red", side*.55, .23, -1.97, .109, .044, .033)
+        # Highlight the swim platform and twin railings in the canal's stern-on view.
+        prism("trim", (side*.15, .23, -2.01), (side*.31, .27, -2.09), .017, .016, 4)
+        box("seafoam", side*.43, .348, -1.93, .12, .052, .20)
+        prism("salvage", (side*.54, .32, -1.98), (side*.52, .46, -1.93), .042, .041, 6)
     rail([(-.57, .525, -1.90), (-.36, .525, -1.99), (.0, .535, -2.015),
           (.36, .525, -1.99), (.57, .525, -1.90)], .145)
+
+    hull("ceramic", outline(0, -2.02, .63, .23, .05), .236, .299, .83)
+    for x in (-.11, 0, .11):
+        box("dark", x, .302, -2.02, .029, .013, .15)
 
     # The clear deck and raised cabin read as a passenger ferry at the station.
     hull("ceramic", outline(0, -.24, 1.29, 2.77, .21), .321, .385, .994)

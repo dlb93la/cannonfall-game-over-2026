@@ -22,7 +22,9 @@ CROSSINGS = ((5.8, 1.24), (13.5, 1.48))
 WATER_IMAGE = "colony-streetscape-water.png"
 LIGHTS = []
 MATERIALS = {
-    "water": ((.37, .59, .72), (.008, .024, .037), .22, .29),
+    "water": ((.43, .58, .68), (.006, .016, .025), .17, .37),
+    "distant shell": ((.067, .082, .13), (.010, .013, .026), 0, .94),
+    "distant trim": ((.085, .093, .143), (.014, .017, .032), 0, .94),
     "basalt": ((.050, .075, .11), (.009, .013, .019), .10, .92),
     "masonry": ((.215, .27, .31), (.023, .032, .041), .18, .76),
     "raised": ((.120, .17, .19), (.014, .021, .028), .16, .69),
@@ -75,7 +77,7 @@ def lamp(tone, x, y, z, w, h, d):
 def water_texture():
     rng = Random(516)
     size = 512
-    image = Image.new("RGB", (size, size), (21, 44, 65))
+    image = Image.new("RGB", (size, size), (12, 25, 40))
     draw = ImageDraw.Draw(image)
     # Soft current bands are wrapped in both directions for seamless tiling.
     for _ in range(420):
@@ -83,7 +85,7 @@ def water_texture():
         width = rng.randint(19, 179)
         vy = rng.randint(1, 4)
         tint = rng.uniform(.0, 1)
-        color = tuple(round(lo + (hi - lo) * tint) for lo, hi in ((30, 124), (67, 168), (94, 196)))
+        color = tuple(round(lo + (hi - lo) * tint) for lo, hi in ((18, 96), (37, 133), (51, 160)))
         points = (x, y, x + width * .23, y + vy, x + width * .66, y + vy * 2, x + width, y + vy)
         thickness = rng.choice((1, 1, 2))
         for xx in (-size, 0, size):
@@ -93,7 +95,7 @@ def water_texture():
     image = image.filter(ImageFilter.GaussianBlur(.84))
     glints = Image.new("RGB", image.size)
     streaks = ImageDraw.Draw(glints)
-    for x, y, hue in ((104, 174, (31, 117, 154)), (376, 288, (103, 103, 93)), (192, 394, (39, 111, 157))):
+    for x, y, hue in ((74, 174, (25, 83, 115)), (435, 288, (126, 79, 30)), (156, 394, (24, 81, 128))):
         for line in range(26):
             xp = x + rng.randint(-47, 47)
             yp = y + line * 4
@@ -117,7 +119,8 @@ def canal():
                 block("seam", x + offset, .200, (start + end) / 2, .014, .025, end - start)
             for i in range(int((end - start) / .75)):
                 z = start + i * .75 + .38
-                block("seam", x, .207, z, .209, .01, .020)
+                quad("seam", (x - .105, .213, z - .01), (x - .105, .213, z + .01),
+                     (x + .105, .213, z + .01), (x + .105, .213, z - .01))
                 if i % 4 == 1:
                     block("frame", x + side * .058, .166, z, .16, .08, .39)
                     lamp("cyan", x + side * .033, .177, z, .035, .029, .29)
@@ -128,11 +131,15 @@ def canal():
             block("raised", walk, .120, (start + end) / 2, .47, .09, end - start)
             for i in range(int((end - start) / .56)):
                 z = start + i * .56 + .22
-                block("seam", walk, .170, z, .426, .009, .014)
+                quad("seam", (walk - .213, .171, z - .007), (walk - .213, .171, z + .007),
+                     (walk + .213, .171, z + .007), (walk + .213, .171, z - .007))
                 if i % 9 == 2:
                     block("frame", walk + side * .068, .171, z, .21, .007, .31)
                     for tick in range(6):
-                        block("trim", walk + side * .068, .178, z + .043 * (tick - 2.5), .172, .008, .012)
+                        zz = z + .043 * (tick - 2.5)
+                        xx = walk + side * .068
+                        quad("trim", (xx - .086, .179, zz - .006), (xx - .086, .179, zz + .006),
+                             (xx + .086, .179, zz + .006), (xx + .086, .179, zz - .006))
 
     # Fender rollers and mooring rings are small enough to read as dock hardware.
     for z in (-5.8, -3.12):
@@ -174,6 +181,14 @@ def bridge(z, depth, high):
              (b, deck(b) + .004, left), (a, deck(a) + .004, left))
         pivot = (a + b) / 2
         block("seam", pivot, deck(pivot) + .014, z, .014, .012, depth - .27)
+    # Trusses sit against the banks. The clear channel still fits the moving ferry.
+    for side in (-1, 1):
+        for x, distance in ((west, 1), (east, -1)):
+            edge = z + side * depth / 2
+            beam("basalt", (x + .34 * distance, .09, edge),
+                 (x + .96 * distance, deck(x + .96 * distance) - .115, edge), .086, .075)
+            beam("copper", (x + .24 * distance, .10, edge),
+                 (x + .75 * distance, deck(x + .75 * distance) - .106, edge), .035, .032)
     for x in (west + .46, east - .46):
         raised("basalt", x, .06, z, .24, .15, depth - .05)
 
@@ -239,6 +254,27 @@ def promenade():
         beam("copper", (x, .48, z), (x, .55, z), .103, sides=8)
         beam("trim", (x, .643, z), (x, .674, z), .106, sides=8)
         lamp("amber", x, .631, z, .080, .023, .093)
+
+
+def outskirts():
+    # Low, irregular silhouettes sit behind the fog and below the navigation horizon.
+    rng = Random(914)
+    for axis in (0, 1):
+        for side in (-1, 1):
+            for index in range(13):
+                across = -20.2 + index * 3.35 + rng.uniform(-.32, .32)
+                edge = side * rng.uniform(21.85, 22.60)
+                if axis == 0 and side == -1 and -9.3 < across < -5.0:
+                    continue
+                x, z = (across, edge) if axis == 0 else (edge, across)
+                height = rng.uniform(.84, 3.5)
+                width, depth = (rng.uniform(.85, 2.7), .73) if axis == 0 else (.73, rng.uniform(.85, 2.7))
+                block("distant shell", x, height / 2 - .12, z, width, height, depth)
+                if index % 3 != 1:
+                    block("distant trim", x, height + .09, z, width * .68, .44, depth * .75)
+                if index % 4 == 2:
+                    block("distant shell", x + .15, height + .47, z, .05, .49, .063)
+    write("-outskirts")
 
 
 def damage():
@@ -377,4 +413,5 @@ if __name__ == "__main__":
     damage()
     write("-damage")
     impact_assets()
+    outskirts()
 

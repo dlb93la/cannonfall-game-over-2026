@@ -171,8 +171,8 @@ export function openingShot(age: number, defender: Vec, boss: Vec, follow: FilmS
   }
 
   const reveal = steady ? 0 : filmProgress(age, t.sentinel, t.chargeOrder)
-  const portrait = shot(v(17.8 + reveal * 4.7, 15.05 + reveal * 1.74, 18.7 + reveal * 3.62),
-    Vector3.add(boss, v(0, -.12, -.40)), 53 + reveal * 3)
+  const portrait = shot(v(17.8 + reveal * 4.7, 21.15 + reveal * 1.29, 15.9 + reveal * 2.65),
+    Vector3.add(boss, v(0, .54, -.40)), 51 + reveal * 3)
   const arming = blend(cannonArming, receiverAdvance, steady ? 0 : filmProgress(age, t.chargeOrder, t.handoff))
   const revealCannon = blend(portrait, arming, steady ? Number(age >= t.chargeOrder) :
     filmProgress(age, t.chargeOrder, t.chargeOrder + 1.25))
@@ -199,8 +199,8 @@ export function victoryShot(age: number, defender: Vec, boss: Vec, options: Film
   const side = defender.x > 24 ? -1 : 1
   const push = steady ? .35 : filmProgress(age, 0, t.drop)
   const close = shot(v(Math.max(4, Math.min(44, boss.x + side * (5.8 - push * 1.3))),
-    Math.max(23.6, boss.y + 2.6), Math.max(3.1, boss.z - 10.4 + push)),
-    Vector3.add(boss, v(0, -.7, .4)), 48)
+    Math.max(29.4, boss.y + 10.15), Math.max(3.1, boss.z - 13.1 + push)),
+    Vector3.add(boss, v(0, .16, .4)), 50)
   const chamber = shot(v(15.7, 28.15, 28.0), v(24, 21.7, 43.2), 43)
   const pullback = shot(v(13.9, 26.9, 21.6), v(24, 19.9, 42.9), 48)
   const impact = blend(close, chamber, filmProgress(age, t.drop + .25, t.rupture - .12))

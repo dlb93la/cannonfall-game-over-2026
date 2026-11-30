@@ -27,7 +27,7 @@ PALETTE = {
     "skin": ((.47, .29, .20), (.045, .022, .013)),
     "hair": ((.078, .036, .024), (.012, .008, .004)),
     "light_cyan": ((.19, .66, .92), (.35, .91, 1.0)),
-    "light_warm": ((1., .61, .25), (1.0, .72, .32)),
+    "light_warm": ((1., .61, .25), (.88, .49, .19)),
     "light_ivory": ((.82, .89, .76), (.78, 1.0, .9)),
 }
 MESH = defaultdict(list)
@@ -145,7 +145,7 @@ def projected_uv(vertex, normal):
     return ((z if nx > nz else x) / 1.45, y / 1.16)
 
 
-def write(filename, materials=None, texture=False, surface_texture=None):
+def write(filename, materials=None, texture=False, surface_texture=None, vertex_color=None):
     data = bytearray()
     views, accessors, primitives, surfaces = [], [], [], []
 
@@ -166,6 +166,9 @@ def write(filename, materials=None, texture=False, surface_texture=None):
             continue
         positions, normals = zip(*geometry)
         attributes = {"POSITION": accessor(positions), "NORMAL": accessor(normals)}
+        if vertex_color is not None:
+            colors = [vertex_color(name, position, normal) for position, normal in geometry]
+            attributes["COLOR_0"] = accessor(colors)
         if materials is not None:
             material = materials[name]
             if surface_texture and name in surface_texture[1]:
@@ -259,6 +262,16 @@ def station():
     box("dark", -.32, 2.31, -2.055, 1.47, .37, .145)
     box("ivory", -.32, 2.31, -2.135, 1.34, .282, .038)
     box("dark", -.25, 2.31, -2.159, 1.17, .218, .015)
+    # Frame the boarding sign and shelter roof with colored enamel and underside ribs.
+    for x in (-1.43, 1.43):
+        prism("copper", (x, 2.40, -2.09), (x, 2.40, 1.96), .022, .023, 4)
+        prism("dark", (x, 2.33, -2.12), (x, 2.33, 1.99), .037, .049, 4)
+    for z in (-1.46, -.24, .99):
+        prism("steel", (-1.10, 2.50, z), (1.06, 2.50, z), .030, .048, 4)
+        box("copper", .19, 2.454, z, .67, .019, .095)
+    for z in (-1.80, 1.80):
+        box("copper", -1.30, .43, z, .13, .30, .30)
+        box("dark", -1.214, .46, z, .046, .16, .18)
     write("colony-station", texture=True)
 
     for z in (-1.94, -.64, .69, 1.90):

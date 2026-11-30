@@ -56,6 +56,14 @@ kit_files = {
     "asset-credits.md": root / "CREDITS.md",
     "audio-credits.md": root / "AUDIO.md",
 }
+for capture in (
+    "17-meridian-canal.webp", "18-boarding-breach.webp",
+    "19-orbital-strike.webp", "20-meridian-relief.webp",
+):
+    source = root / "docs" / "images" / capture
+    if source.is_file():
+        kit_files[capture] = source
+
 draft = kit_path.with_suffix(".tmp")
 with ZipFile(draft, "w", ZIP_DEFLATED, compresslevel=7) as current:
     for name, source in kit_files.items():
@@ -63,7 +71,8 @@ with ZipFile(draft, "w", ZIP_DEFLATED, compresslevel=7) as current:
     if previous_kit.exists():
         with ZipFile(previous_kit) as previous:
             for name in previous.namelist():
-                if PurePosixPath(name).suffix.lower() in {".jpg", ".webp"} and "/" not in name:
+                if (name not in kit_files and PurePosixPath(name).suffix.lower() in {".jpg", ".webp"}
+                        and "/" not in name):
                     current.writestr(name, previous.read(name))
 with ZipFile(draft) as archive:
     if archive.testzip() or not kit_files.keys() <= set(archive.namelist()):

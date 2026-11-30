@@ -2,6 +2,34 @@
 
 The current playtest is deployed to [leined.dcl.eth](https://decentraland.org/jump/?realm=leined.dcl.eth). The scene uses SDK7 7.27.0 on nine parcels. Desktop Explorer runs, deterministic session tests and online checks answer different questions.
 
+## Meridian and cinematic art candidate
+
+The SDK7 production build and all 53 automated tests pass. The ZIP contains 210 deployment files and all external texture references in the 116 packaged GLBs resolve inside the archive. The previous cannon chamber package is archived separately.
+
+| Desktop Explorer sample | Triangles | Entities | Bodies | Textures |
+| --- | ---: | ---: | ---: | ---: |
+| Canal approach and boarding | 66,304 | 428 | 699 | 14 |
+| Opening handoff to cannon chamber | 69,480 | 1,494 | 1,974 | 18 |
+| Victory escape and city relief | 65,960 | 423 | 718 | 14 |
+| Defeat strike and blackout | 74,414 | 477 | 821 | 18 |
+| Hard celebration | 26,228 | 515 | 393 | 5 |
+
+Judge Mode was used to exercise the cinematics in the native Explorer without replaying the encounter for each result. Canal traffic, the breach, the cannon strike, the blackout and the return of city lighting were checked on screen. No SDK scene errors were reported. The compact UI and reduced-flash path were exercised in a separate desktop preview with the touch branch forced.
+
+## Cannon chamber art candidate
+
+The production bundle passed TypeScript and all 53 tests. The 205-file package includes the new chamber meshes and textures. The stress and touch fixtures were kept separate from the package.
+
+The desktop Explorer comparison used the same Hard phase-five seed, camera, Full quality and one avatar with three synthetic targets. Five two-second frame samples averaged 7.86 ms on the submitted build and 7.18 ms on the art candidate. The longest frame in each set was 20.8 ms. Neither set recorded a frame over 50 ms. Explorer reports averages and maxima for this sample, with no frame-time percentile.
+
+| Sample | Triangles | Entities | Bodies | Textures |
+| --- | ---: | ---: | ---: | ---: |
+| Submitted Hard phase 5 | 71,088 | 1,459 | 1,860 | 22 |
+| Art candidate Hard phase 5 | 66,388 | 1,466 | 1,926 | 18 |
+| Art candidate defeat in the city | 76,496 | 470 | 797 | 17 |
+
+A subsequent visual-only pass added matte shading, cannon clamps and maintenance fittings. A single Explorer sample showed 67,256 triangles, 1,466 entities, 1,928 bodies and 18 textures with the new geometry, glass, beams and press warnings visible. The table above describes the prior matched stress run.
+
 ## Earlier playtest
 
 The earlier November 30 candidate passed TypeScript, the SDK7 production build and all 52 automated tests. The packaged scene contains 201 files. The archive was checked for integrity, all 30 PNG/JPEG images and 52 audio files decoded, and the references in all 110 GLB models resolved. The production bundle served to Explorer matched the archived bundle byte for byte.
@@ -26,10 +54,10 @@ The table reports sampled scene counters. It does not measure frame rate or late
 
 | Check | Evidence |
 | --- | --- |
-| **Signed build** | Cannonfall was deployed on November 30, 2026 at 17:33 UTC. The World API reported one deployed scene with 200 files. |
-| **Content match** | All 200 content identifiers match the published source build. Bundle SHA-256 `e88a740bb161213a4ad38ee0a258808044a13d5d503c2356059056bd403de889`. |
-| **Test suite** | The deployed build passed 53 tests, including four-client session coverage for proportional boss damage after an elimination and a host departure. |
-| **Explorer** | The desktop and simulated touch layouts showed the Cannonfall menu. The opening captions stayed above both the Skip Intro button and its confirmation. |
+| **Signed build** | Cannonfall was deployed on November 30, 2026 at 23:34 UTC. The World API reported one deployed scene with 217 files. |
+| **Content match** | The World manifest matches the packaged scene. The bundle downloaded from the World matches the local production bundle, SHA-256 `e096d1bd831f70965c771024f9491c8afc836982a4161effd7abbb0efedfefde`. |
+| **Test suite** | The production build passed TypeScript and all 53 tests, including four-client session coverage for proportional boss damage after an elimination and a host departure. |
+| **Explorer** | Desktop preview covered Easy, Normal and Hard onboarding, the team lobby, wardrobe, accessibility settings, and Judge Mode. The final arena sample recorded 79,486 triangles, 1,446 entities, 1,805 bodies and 19 textures. |
 | **Open playtests** | Physical mobile UX, a fresh PC World playthrough and the live two- or four-player Hard celebration remain to be checked on this release. |
 
 [Active World manifest](https://worlds-content-server.decentraland.org/world/leined.dcl.eth/scenes) · [Automated tests](../qa/cannonfall.test.cjs) · [Fall and encounter logic](../src/encounter.ts)

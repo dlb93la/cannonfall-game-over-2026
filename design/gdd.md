@@ -132,6 +132,8 @@ The room switches to a warm palette, a couch, handmade decorations, snacks and s
 
 ### Story and camera
 
+The fight takes place in the warship's cannon chamber. Matte hull plates and recessed amber light frame the Sentinel. Port-side coolant turbines and starboard maintenance gates give the walls distinct silhouettes. As deck sections fall, the lower ribs and molten channels come into view. The strongest saturated marks belong to active attacks and glass cover.
+
 The wordless comic presents the city, the threat and the decision to board. The real-time opening follows the same route from the canal to the breach and into the Sentinel’s room. The visual payoff is causal. On victory, the damaged Sentinel falls into the cannon assembly, the crew’s skiff clears the warship, and the city’s lights return. On defeat, the Sentinel feeds the receiving lens, the ship’s emitter fires down, and the camera follows the impact and blackout in the same city.
 
 The gameplay camera follows the defender, widens for beam sweeps, and gives the first reflection its own short shot. Combat hazards clear from the finishing composition. **Steady Camera** reduces motion and shake. The HUD emphasizes the boss’s health, the cannon timer and timely cues. Hearts, charge, dash and barrage readiness are shown near the avatar and drone.

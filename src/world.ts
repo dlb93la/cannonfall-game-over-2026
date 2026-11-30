@@ -12,6 +12,7 @@ import {
   type Damage, type Frame, type GlassCover, type GlassView, type Hazard, type Vec,
 } from './encounter'
 import { cannonStage } from './presentation'
+import { sentinelAssets, sentinelPose, sentinelRig } from './sentinel'
 import { BOARDING_HATCH, celebrationBeat, HARD_CELEBRATION_START, HARD_VICTORY_END, hardCelebrationSlot, openingBoarding, openingWarship, victoryFlyby, WARSHIP_SCALE } from './film'
 import { MERIDIAN_ROADS, meridianCar, meridianFerry, meridianShockRadius, VEHICLE_BOUNDS, type MeridianShot } from './meridian-traffic'
 
@@ -513,7 +514,6 @@ function flame(style: 'jet' | 'ground' | 'press') {
   }
 
   function hide() {
-    if (!speed) return
     setScale(id, 0)
     setAnimation(0)
   }
@@ -560,7 +560,7 @@ function lavaSurface(position: Vec, width: number, length: number, repeats = 1, 
 function buildFoundryHeat() {
   const basin = lavaSurface(point(CENTER, lavaY, CENTER), 47.5, 47.5, 3.2)
   Name.create(basin, { value: 'Lava basin' })
-  const hardLight = light(point(CENTER, lavaY + 2.4, 24), [1, .23, .046], 5200, 26)
+  const hardLight = light(point(CENTER, lavaY + 2.4, 24), [1, .29, .075], 4100, 26)
   const channels = [-1, 1].flatMap(side => [8.4, 20.6, 33.1, 40.6].map(z => {
     const start = point(CENTER + side * 18.96, Y - .23, z)
     const end = point(CENTER + side * 22.29, lavaY + .28, z)
@@ -599,7 +599,7 @@ function buildFoundryHeat() {
     lastHeatFrame = time
     const lavaLight = LightSource.getMutable(hardLight)
     lavaLight.active = !effects.performance
-    if (!effects.performance) lavaLight.intensity = 5000 + (effects.softFlashes ? 0 : Math.sin(time * 2.2) * 420)
+    if (!effects.performance) lavaLight.intensity = 4100 + (effects.softFlashes ? 0 : Math.sin(time * 2.2) * 280)
     channels.forEach(({ start, end, stream }, index) => {
       if (effects.performance) { setScale(stream, 0); return }
       const age = (time * .63 + index * .38) % 1
@@ -743,10 +743,9 @@ function buildHeatMarks() {
 function buildForge() {
   const deckOrigin = point(CENTER, 0, 0)
   const aftBulkhead = model('foundry/aft-bulkhead', deckOrigin, undefined, 'Aft pressure bulkhead')
-  model('foundry/foundry-deck', deckOrigin, undefined, 'Foundry bulkheads and coolant channels')
   model('foundry/cannon-relay', deckOrigin, undefined, 'Cannon relay power buses')
 
-  model('foundry/frame', point(CENTER, 0, 0), undefined, 'Warship foundry deck')
+  model('foundry/frame', deckOrigin, undefined, 'Foundry pressure hull')
   model('foundry/accelerator', point(CENTER, 23.3, 45.0), undefined, 'Orbital cannon accelerator')
   const receiver = model('foundry/orbital-receiver', CANNON_RECEIVER, undefined, 'Orbital cannon receiving lens')
   const aperture = glowPlane('halo-radial', gold, .55, .81)
@@ -757,12 +756,29 @@ function buildForge() {
   setScale(innerRotor, .75)
   const reactorKey = light(point(CENTER, 20.8, 38.0), amber, 4200, 29)
   const accentLights = [
-    light(point(10.5, 13.1, 14.5), [1, .39, .112], 3750, 23),
-    light(point(36.5, 14.0, 29.8), [1, .42, .15], 3340, 25),
+    light(point(9.1, 16.9, 20.6), [.60, .83, 1], 3600, 22),
+    light(point(38.5, 18.2, 30.9), [1, .57, .29], 3300, 23),
   ]
   const decorations: Entity[] = []
   const mistPlanes: Entity[] = []
-  light(point(23.4, 18.1, 5.45), [.80, .71, .61], 3050, 25)
+  const turbineAxis = Quaternion.fromEulerDegrees(0, 90, 0)
+  const turbineRotors = [15.4, 29.6].map((z, i) => {
+    const position = point(3.82, 17.1 + i * 1.95, z)
+    const housing = model('foundry/coolant-turbine', position, undefined, 'Port coolant turbine')
+    const rotor = model('foundry/coolant-turbine-rotor', position, undefined, 'Coolant turbine rotor')
+    const wash = glowPlane('halo-radial', [1, .32, .10], .19, .48)
+    const glow = Transform.getMutable(wash)
+    glow.position = point(position.x - .14, position.y, position.z)
+    glow.rotation = turbineAxis
+    Transform.getMutable(housing).rotation = turbineAxis
+    Transform.getMutable(rotor).rotation = turbineAxis
+    setScale(housing, 1.28)
+    setScale(rotor, 1.28)
+    decorations.push(rotor)
+    return { rotor, glow }
+  })
+  model('foundry/crucible-ribs', deckOrigin, undefined, 'Crucible ribs below the combat deck')
+  light(point(23.4, 18.1, 5.45), [.89, .83, .73], 3400, 26)
 
   for (const side of [-1, 1]) {
     const x = CENTER + side * 20.7
@@ -771,7 +787,7 @@ function buildForge() {
     const coupler = model('foundry/third-party/pipe-ring', point(x, 26.1, 44.55))
     setScale(coupler, 3.15)
     decorations.push(coupler)
-    const mist = glowPlane('halo-radial', amber, .22, .38)
+    const mist = glowPlane('halo-radial', amber, .15, .28)
     mistPlanes.push(mist)
     const t = Transform.getMutable(mist)
     t.position = point(CENTER + side * 13, 11.8, 41.65)
@@ -779,7 +795,7 @@ function buildForge() {
     t.rotation = Quaternion.fromEulerDegrees(0, side * -19, side * 18)
   }
 
-  const corona = glowPlane('halo-radial', amber, .44, .48)
+  const corona = glowPlane('halo-radial', amber, .31, .39)
   const halo = Transform.getMutable(corona)
   halo.position = point(CENTER, 23.3, 43.77)
   halo.scale = point(32, 32, 1)
@@ -792,6 +808,7 @@ function buildForge() {
   let litCoils = -1
   let spin = 0
   let lastTime: number | undefined
+  let coolantAngle = 0
   let intensity = 4200
   let lean = false
   const detailedModels = decorations.map(entity => ({ entity, container: { ...GltfContainer.get(entity) } }))
@@ -830,6 +847,13 @@ function buildForge() {
       lost ? 7 + 68 * smooth((resultAge - DEFEAT_TIMING.aim) / (DEFEAT_TIMING.feed - DEFEAT_TIMING.aim)) + 49 * amplified :
         68 * boot + ignition * 5 + (frame.finale ? 33 : critical ? 12 : 5)
     spin = (spin + drive * delta) % 360
+    coolantAngle = (coolantAngle + delta * (off ? 10 * residue : critical ? 70 : 44)) % 360
+    turbineRotors.forEach(({ rotor, glow }, i) => {
+      Transform.getMutable(rotor).rotation = Quaternion.multiply(
+        turbineAxis, Quaternion.fromEulerDegrees(0, 0, (i ? -1 : 1) * coolantAngle))
+      const radius = effects.performance ? 0 : off ? 2.8 * residue : 3.5 + ignition * .23
+      glow.scale = point(radius, radius, 1)
+    })
     const fracture = off ? smooth((resultAge - ruptureAt) / 1.32) : 0
     const lensAge = off ? Math.max(0, resultAge - ruptureAt) : 0
     const lens = Transform.getMutable(receiver)
@@ -1028,7 +1052,7 @@ function buildReflection() {
   const visuals = [...beams, muzzle, burn, glint, surge, ...sparks, ...embers]
   visuals.forEach(entity => setScale(entity, 0))
   let visible = false
-  return (frame: Frame, time: number, visibility: number, effects: SceneEffects) => {
+  return (frame: Frame, beamMuzzle: Vec, time: number, visibility: number, effects: SceneEffects) => {
     const attack = frame.counter
     if (!attack || visibility <= .008) {
       if (visible) visuals.forEach(entity => setScale(entity, 0))
@@ -1040,7 +1064,7 @@ function buildReflection() {
     const reflector = attack.reflector ?? to
     const chargeSize = frame.finale ? 1.43 : 1
     const beamFade = visibility * (stage === 'venting' ? 1 - smooth(progress) : 1)
-    const from = attack.from
+    const from = beamMuzzle
     const charging = stage === 'charging'
     const tracking = stage === 'tracking' || stage === 'venting'
     const rebound = stage === 'rebound'
@@ -1176,70 +1200,35 @@ export function buildDashTrail() {
   }
 }
 
-const sentinelParts = ['shell', 'shoulder', 'piston', 'pulse', 'claw'].map(part => 'sentinel-' + part)
-const [sentinelHull, sentinelShoulder, sentinelPiston, sentinelWrist, sentinelJaw] = sentinelParts
 const sentinelMissile = 'sentinel-missile'
-const SENTINEL_LENS_Z = -1.58
-const SENTINEL_ARMOR_XY = 1.25
-
-function buildHydraulicClaw(parent: Entity, label: string, size: number) {
-  const wrist = group(ZERO, parent, label)
-  setScale(wrist, size)
-  model('foundry/' + sentinelWrist, ZERO, wrist)
-  const fingers = [-1, 1].map(side => {
-    const hinge = group(point(side * .45, -.07, -.22), wrist)
-    const jaw = model('foundry/' + sentinelJaw, ZERO, hinge)
-    // The glTF import mirrors the local X axis. Keep both hooks facing the grip.
-    Transform.getMutable(jaw).scale = point(-side, 1, 1)
-    return { side, hinge }
-  })
-  const thumb = group(point(0, -.21, .33), wrist)
-  setScale(thumb, .84)
-  model('foundry/' + sentinelJaw, ZERO, thumb)
-  return {
-    wrist,
-    grip(amount: number) {
-      const opening = saturate(amount)
-      const spread = 5 + 17 * opening
-      for (const { side, hinge } of fingers)
-        Transform.getMutable(hinge).rotation = Quaternion.fromEulerDegrees(0, -side * opening * 6, side * spread)
-      Transform.getMutable(thumb).rotation = Quaternion.fromEulerDegrees(-17 - opening * 20, -64, -9)
-    },
-  }
-}
+const SENTINEL_LENS_Z = -1.955
+const SENTINEL_VISUAL_SCALE = 1.08
+const SENTINEL_REACTOR = 'foundry/sentinel-ash/reactor'
 
 function buildBoss() {
   const body = group(point(CENTER, Y + 8, CENTER), undefined, 'Vector Sentinel')
   const hitbox = pointerTarget(body, BOSS_TARGET_RADIUS)
   const shell = group(ZERO, body)
-  model('foundry/' + sentinelHull, ZERO, shell)
+  model('foundry/' + sentinelRig.body, ZERO, shell)
   const iris = group(point(0, 0, SENTINEL_LENS_Z), shell)
   const lens = group(point(0, 0, -.012), iris)
   MeshRenderer.setPlane(lens)
-  Transform.getMutable(lens).scale = point(1.87, 1.87, 1)
-  colorGlow(lens, 'foundry/iris', gold, 1, .86)
+  Transform.getMutable(lens).scale = point(1.34, 1.34, 1)
+  colorGlow(lens, SENTINEL_REACTOR, gold, 1, .86)
   const eyeHalo = glowPlane('halo-radial', amber, .78, 1.25)
   Billboard.create(eyeHalo)
   const coreRing = glowPlane('foundry/alignment', [.38, 1, .7], .89, 1.47)
   Billboard.create(coreRing)
   const hitRing = glowPlane('foundry/alignment', white, .91, 1.85)
   Billboard.create(hitRing)
-  const arms = [-1, 1].map(side => {
-    const shoulder = group(point(side * 2.08, .29, .18), shell)
-    const cover = model('foundry/' + sentinelShoulder, ZERO, shoulder)
-    Transform.getMutable(cover).scale = point(side, 1, 1)
-    const piston = model('foundry/' + sentinelPiston, ZERO, shoulder)
-    const claw = buildHydraulicClaw(shoulder, 'Main hydraulic pincer', 1.08)
-    return { side, shoulder, piston, claw }
-  })
-  const rearClaws = [-1, 1].map(side => {
-    const base = group(point(side * 1.63, 1.33, .93), shell)
-    const upper = model('foundry/' + sentinelPiston, ZERO, base)
-    const forearm = model('foundry/' + sentinelPiston, ZERO, base)
-    const joint = model('foundry/' + sentinelWrist, ZERO, base)
-    setScale(joint, .55)
-    const claw = buildHydraulicClaw(base, 'Rear hydraulic pincer', .68)
-    return { side, base, upper, forearm, joint, claw }
+  const arms = sentinelRig.arms.map(({ assets, offsets }) => {
+    const joints: Entity[] = []
+    for (let index = 0; index < assets.length; index++) {
+      const parent = index === 0 ? shell : joints[Math.min(2, index - 1)]
+      const [x, y, z] = offsets[index]
+      joints.push(model('foundry/' + assets[index], point(x, y, z), parent))
+    }
+    return joints
   })
   const coreKey = light(point(CENTER, Y + 4, CENTER), amber, 1950, 18)
   const floorWash = glowPlane('halo-radial', amber, .43, .74)
@@ -1247,9 +1236,7 @@ function buildBoss() {
   const arcs = Array.from({ length: 13 }, (_, i) => box(ZERO, ZERO, i % 3 ? amber : white, shell, 1.85))
   let previous = ''
   let aimPose = IDENTITY
-  let spread = 0
-  let brace = 0
-  let reachBias = 0
+  let staggerAge = Infinity
   let dip = 0
   let glance = ZERO
   return (frame: Frame, now: number, time: number, delta: number, gaze: Vec | undefined, effects: SceneEffects) => {
@@ -1306,8 +1293,8 @@ function buildBoss() {
     armor.position = point(0, -dip + recoil * .25, recoil * .45)
     armor.rotation = aimPose
     const intoRing = smooth((deathAge - VICTORY_TIMING.rupture) / .26)
-    const shellSize = off ? 1 - intoRing : 1
-    armor.scale = point(shellSize * SENTINEL_ARMOR_XY, shellSize * SENTINEL_ARMOR_XY, shellSize)
+    const shellSize = SENTINEL_VISUAL_SCALE * (off ? 1 - intoRing : 1)
+    armor.scale = point(shellSize, shellSize, shellSize)
     const returnImpact = counter?.stage === 'rebound' ? counter.age - (counter.travel ?? 0) : -1
     const hits = frame.shots.flatMap(shot => shot.kind === 'boss' && shot.settled ?
       [(now - shot.at - (shot.damage === 6 ? BARRAGE_TRAVEL : SHOT_TRAVEL)) / 1000] : [])
@@ -1325,7 +1312,7 @@ function buildBoss() {
       const hue: RGB = off ? steel : dormant ? slate : lost ? firing ? gold : amber : struck ? white :
         open ? blackout ? slate : [.38, 1, .70] : stun ? [.48, .84, 1] :
         frame.finale ? finaleRed : counter?.stage === 'tracking' ? red : counter || rupture ? amber : gold
-      colorGlow(lens, 'foundry/iris', off || dormant ? slate : hue, off || dormant ? .56 : 1,
+      colorGlow(lens, SENTINEL_REACTOR, off || dormant ? slate : hue, off || dormant ? .56 : 1,
         off ? .04 : dormant ? .11 : open || stun ? 1.85 : .98)
       colorGlow(eyeHalo, 'halo-radial', hue, off || dormant ? .14 : .63, off || dormant ? .05 : .96)
       colorGlow(floorWash, 'halo-radial', hue, off || dormant ? .18 : .36, off || dormant ? .03 : .54)
@@ -1338,64 +1325,63 @@ function buildBoss() {
     const focus = visibleTarget && !off ? Vector3.rotate(Vector3.normalize(Vector3.subtract(visibleTarget, frame.boss)), reverse) : ZERO
     const look = point(Math.max(-.15, Math.min(.15, focus.x * .24)), Math.max(-.11, Math.min(.11, focus.y * .18)), 0)
     glance = firing ? ZERO : Vector3.lerp(glance, look, 1 - Math.exp(-delta * 7.6))
-    Transform.getMutable(iris).position = point(glance.x, glance.y, SENTINEL_LENS_Z)
-    setScale(iris, openingAge === undefined ? .89 + wake * .08 + charge * .10 - shutdown * .28 : .52 + wake * .45)
-    const spreadTarget = openingAge !== undefined ? -.06 + .59 * wake : stun ? 1.12 : open ? .84 - .38 * closing :
-      (rupture ? .63 : .35) + restart * .78 + reflected * .56 - charge * .29 + pound * .28
-    spread += (spreadTarget - spread) * (1 - Math.exp(-delta * 9.3))
-    const wallClearance = (side: number) => smooth((19.85 - side * (frame.boss.x - CENTER) - 4.75) / 3.0)
-    const active = frame.stage === 'flight' || frame.stage === 'exposed'
-    const armDrive = active ? (stun ? .24 : frame.finale ? 1 : .76) : .28 * wake * (1 - shutdown)
-    const pressBrace = press?.stage === 'warning' ? smooth((press.descentProgress - .28) / .56) : pound
-    const aimBrace = counter?.stage === 'charging' ? smooth(counter.progress) : counter?.stage === 'tracking' ? .65 : 0
-    const armEasing = 1 - Math.exp(-delta * 8)
-    brace += ((active && !stun ? Math.max(pressBrace, aimBrace * .74) : 0) - brace) * armEasing
-    const targetSide = visibleTarget ? Math.max(-1, Math.min(1, (visibleTarget.x - frame.boss.x) / 9)) : 0
-    reachBias += (targetSide - reachBias) * armEasing
-    for (const { side, shoulder, piston, claw } of arms) {
-      const lift = Math.sin(time * 2.7 + side * 1.17) * armDrive
-      const turn = Math.sin(time * 1.71 + side * 1.32) * armDrive
-      const lead = side * reachBias * armDrive
-      const sway = Math.sin(time * 3.2 + side) * (stun ? 4.5 : 2.25)
-      const striking = wall && side === Math.sign(wall.contact.x - CENTER)
-      const wind = striking ? Math.sin(Math.PI * smooth(wall.progress / .87)) : 0
-      const strike = striking ? lunge * (1 - smooth(Math.max(0, wall.age) / .19)) : 0
-      const room = wallClearance(side)
-      const detaching = off ? smooth((deathAge - VICTORY_TIMING.rupture + .19 + side * .07) / .41) : 0
-      const t = Transform.getMutable(shoulder)
-      t.position = point(side * (2.06 + spread * .26 * room + strike * .34 + detaching * 2.46),
-        .29 + lift * .09 - shutdown * .41 - detaching * 2.12, .18)
-      t.rotation = Quaternion.fromEulerDegrees(sway - lift * 4 - recoil * 11 - brace * 6,
-        side * (spread * 6 + wind * 12 + turn * 4 * room),
-        side * (-9 + spread * 17 - wind * 16 + lift * 6 * room + detaching * 151))
-      const shoulderSize = 1.12 * (1 - detaching)
-      t.scale = point(shoulderSize, shoulderSize, shoulderSize)
-      const grip = Transform.getMutable(claw.wrist)
-      grip.position = point(side * (.48 + room * (1.02 + spread * .48 + turn * .10) + strike * .38),
-        -1.38 + lift * .24 + brace * .25 + strike * .73 - shutdown * .48,
-        -.72 - charge * .31 - strike * .67 - (1 - room) * .57 - brace * .19 - lead * .16 + turn * .13)
-      grip.rotation = Quaternion.fromEulerDegrees(-15 + sway + charge * 5 + strike * 10 + lift * 7 - brace * 10,
-        side * (8 - strike * 42 + turn * 9), side * (8 + strike * 15 - lift * 9))
-      segment(piston, point(side * .59, -.03, .11), grip.position, 1.14)
-      claw.grip(.32 + spread * .30 + wind * .30 + strike * .43 + turn * .12 - brace * .16 -
-        (striking ? wallKick * .52 : 0))
+    const trackingSide = visibleTarget ? Math.max(-1, Math.min(1, focus.x * 1.8)) : 0
+    const hoverFrame = 1 + (time * 24 + 64) % 64
+    const poseEasing = 1 - Math.exp(-delta * 9)
+    let motionFrame = hoverFrame
+    let motionWeight = Math.abs(trackingSide) * .76 * wake
+    let mirrored = false
+    let fast = false
+    staggerAge = stun && !Number.isFinite(staggerAge) ? 0 : staggerAge + delta
+    if (!stun && staggerAge > .86) staggerAge = Infinity
+    if (Number.isFinite(staggerAge)) {
+      motionFrame = 258 + 67 * saturate(staggerAge / .86)
+      motionWeight = 1 - .38 * smooth((staggerAge - .58) / .28)
+      fast = staggerAge < .12
+    } else if (wall) {
+      mirrored = wall.contact.x < CENTER
+      motionFrame = wall.age < 0 ? wall.progress < WALL_LUNGE_START ?
+        194 + 21 * smooth(wall.progress / WALL_LUNGE_START) :
+        215 + 6 * saturate((wall.progress - WALL_LUNGE_START) / (1 - WALL_LUNGE_START)) ** 2 :
+        221 + 37 * saturate(wall.age / .28)
+      motionWeight = 1
+      fast = wall.progress > WALL_LUNGE_START
+    } else if (counter?.stage === 'charging' || lost) {
+      motionFrame = 115 + 51 * charge
+      motionWeight = 1
+    } else if (counter) {
+      motionFrame = counter.stage === 'rebound' ? 194 : 171 + 23 * saturate(counter.age / .28)
+      motionWeight = 1
+      fast = counter.stage === 'tracking' && counter.age < .13
+    } else {
+      motionFrame = trackingSide < 0 ? 65 + 13 * motionWeight : 65 + 31 * motionWeight
+    }
+    if (off) {
+      motionFrame = 258 + 37 * saturate(deathAge / .9)
+      motionWeight = 1
     }
 
-    for (const { side, base, upper, forearm, joint, claw } of rearClaws) {
-      const follow = Math.sin(time * 2.7 + side * 1.17 - 1.3) * armDrive
-      const flex = follow * .23 - shutdown * .45 + lunge * .31 - wallKick * .20
-      const room = wallClearance(side)
-      const elbow = point(side * (.70 + room * (.32 + spread * .20 + follow * .08)), 1.53 + flex + brace * .17, .17)
-      const grip = Transform.getMutable(claw.wrist)
-      grip.position = point(side * (.69 + room * (.56 + spread * .14)), 1.96 + flex + brace * .27,
-        -1.26 - charge * .35 - lunge * .40 + follow * .23 - brace * .23)
-      grip.rotation = Quaternion.fromEulerDegrees(-25 + charge * 8 - follow * 12 - brace * 8,
-        side * (14 + spread * 7 + follow * 6), side * (8 + follow * 8))
-      segment(upper, ZERO, elbow, .73)
-      segment(forearm, elbow, grip.position, .64, .66)
-      Transform.getMutable(joint).position = elbow
-      claw.grip(.36 + spread * .22 + lunge * .30 - wallKick * .26 - follow * .14 + brace * .13)
-      setScale(base, off ? 1 - smooth((deathAge - VICTORY_TIMING.rupture + .08) / .28) : 1)
+    const hover = sentinelPose(hoverFrame)
+    const acting = sentinelPose(motionFrame)
+    for (let index = 0; index < arms.length; index++) {
+      const side = index % 2 ? 1 : -1
+      const shoulder = Transform.getMutable(arms[index][0])
+      const [x, y, z] = sentinelRig.arms[index].offsets[0]
+      const detaching = off ? smooth((deathAge - VICTORY_TIMING.rupture + .21 + side * .06) / .40) : 0
+      const insideWall = BOUNDS.max - CENTER + 1.12 - side * (frame.boss.x - CENTER)
+      const clearance = smooth((insideWall - 3.7) / 3.75)
+      const tuck = (1 - clearance) * (index < 2 ? 43 : 24)
+      shoulder.position = point(x + side * detaching * 2.2, y - detaching * 1.93 + (pound - .4 * restart) * .13, z)
+      const armSize = 1 - detaching
+      shoulder.scale = point(armSize, armSize, armSize)
+      for (let joint = 0; joint < arms[index].length; joint++) {
+        const target = Quaternion.slerp(hover(index, joint), acting(mirrored ? index ^ 1 : index, joint, mirrored),
+          motionWeight)
+        const t = Transform.getMutable(arms[index][joint])
+        const pose = joint === 0 ? Quaternion.multiply(target, Quaternion.fromEulerDegrees(
+          0, -side * tuck, side * (detaching * 140 + (1 - clearance) * 14))) : target
+        t.rotation = Quaternion.slerp(t.rotation, pose, fast ? 1 - Math.exp(-delta * 28) : poseEasing)
+      }
     }
 
     const energy = off ? .60 * Math.exp(-Math.max(0, deathAge - VICTORY_TIMING.failure) * 1.55) :
@@ -1411,7 +1397,7 @@ function buildBoss() {
       t.scale = energy > .10 ? point(.075 * (1 - f), .076, (1 - f) * .67 * energy) : ZERO
     })
     const eye = Transform.getMutable(eyeHalo)
-    const eyeOffset = point(glance.x * armor.scale.x, glance.y * armor.scale.y, -1.73 * armor.scale.z)
+    const eyeOffset = point(glance.x * armor.scale.x, glance.y * armor.scale.y, (SENTINEL_LENS_Z - .10) * armor.scale.z)
     eye.position = Vector3.add(Vector3.add(frame.boss, armor.position), Vector3.rotate(eyeOffset, aimPose))
     const bloom = off ? 2.2 * (1 - intoRing) : openingAge !== undefined ? .82 + wake * 1.93 :
       2.12 + charge * 1.43 + reflected * 1.63 + recoil * 1.33
@@ -1665,10 +1651,10 @@ function buildLaser(slot: number) {
 function buildAlienGuard(slot: number) {
   const modelRoot = model('foundry/alien-guard', ZERO, undefined, `Alien guard ${slot + 1}`)
   const hitbox = pointerTarget(group(point(0, GUARD_AIM_HEIGHT, 0), modelRoot), DRONE_TARGET_RADIUS)
-  const clips = ['Idle', 'March', 'Pulse', 'Fall'] as const
+  const clips = ['Idle', 'March', 'Pulse'] as const
   type GuardClip = typeof clips[number]
   Animator.create(modelRoot, { states: clips.map((clip, i) => ({
-    clip, playing: false, loop: i < 2, shouldReset: true,
+    clip, playing: false, loop: i < 2, shouldReset: true, speed: 1,
   })) })
   const life = group()
   Billboard.create(life)
@@ -1676,12 +1662,14 @@ function buildAlienGuard(slot: number) {
   setScale(life, 0)
   const glare = glowPlane('halo-radial', red, .85, 1.3)
   Billboard.create(glare)
+  const burst = glowPlane('halo-radial', amber, .68, 1.35)
+  Billboard.create(burst)
   const strike = glowPlane('foundry/alignment', amber, .89, 1.13)
   const hatch = model('foundry/security-hatch', ZERO, undefined, 'Guard deployment hatch')
   setScale(hatch, 0)
   Transform.getMutable(strike).rotation = horizontalPlane
   setScale(strike, 0)
-  const particles = Array.from({ length: 6 }, (_, i) => box(ZERO, ZERO, i % 3 ? red : white, undefined, .8))
+  const particles = Array.from({ length: 6 }, (_, i) => box(ZERO, ZERO, i % 3 ? amber : steel, undefined, i % 3 ? 1.45 : .28))
   let id = -1
   let previousPosition = ZERO
   let active = false
@@ -1701,7 +1689,7 @@ function buildAlienGuard(slot: number) {
   return (guard: Frame['drones'][number] | undefined, now: number, time: number, effects: SceneEffects, delta: number) => {
     if (!guard) {
       if (active) {
-        [modelRoot, life, glare, strike, hatch, ...particles].forEach(entity => setScale(entity, 0))
+        [modelRoot, life, glare, burst, strike, hatch, ...particles].forEach(entity => setScale(entity, 0))
         animation()
       }
       active = false
@@ -1724,8 +1712,12 @@ function buildAlienGuard(slot: number) {
       }
     }
     previousPosition = point(guard.x, guard.y, guard.z)
-    const angle = (heading - turn + 540) % 360 - 180
-    turn = (turn + angle * (1 - Math.exp(-delta * 18)) + 540) % 360 - 180
+    const marching = now < movingUntil
+    const yawError = (heading - turn + 540) % 360 - 180
+    // Keep the walk cycle aligned when obstacle avoidance changes the next step abruptly.
+    const remaining = yawError * Math.exp(-delta * 22)
+    const lag = marching ? Math.max(-20, Math.min(20, remaining)) : remaining
+    turn = (heading - lag + 540) % 360 - 180
     const age = guard.deadAt === undefined ? -1 : (now - guard.deadAt) / 1000
     const entering = now - guard.at
     const leaving = guard.retreatAt === undefined ? -1 : now - guard.retreatAt
@@ -1742,13 +1734,13 @@ function buildAlienGuard(slot: number) {
       latch.scale = point(lift, lift, lift)
     } else setScale(hatch, 0)
     const strikeAge = guard.strikeAt === undefined || age >= 0 || leaving >= 0 ? Infinity : now - guard.strikeAt
-    const next = age >= 0 ? 'Fall' : strikeAge < 390 ? 'Pulse' :
-      entering >= DRONE_ENTRY && now < movingUntil ? 'March' : 'Idle'
+    const next = age >= 0 ? undefined : strikeAge < 390 ? 'Pulse' :
+      entering >= DRONE_ENTRY && marching ? 'March' : 'Idle'
     animation(next)
     const pose = Transform.getMutable(modelRoot)
     pose.position = point(guard.x, guard.y - GUARD_AIM_HEIGHT + .04 * (1 - emergence), guard.z)
     pose.rotation = Quaternion.fromEulerDegrees(0, turn, 0)
-    setScale(modelRoot, emergence * docking * (age < 0 ? 1 : 1 - smooth((age - .53) / .17)))
+    setScale(modelRoot, age < 0 ? emergence * docking : 0)
     const meter = Transform.getMutable(life)
     meter.position = point(guard.x, guard.y + 1.20, guard.z)
     meter.scale = age < 0 && leaving < 0 && entering >= 550 ? ONE : ZERO
@@ -1765,7 +1757,12 @@ function buildAlienGuard(slot: number) {
     const arrival = Math.sin(Math.PI * saturate(entering / DRONE_ENTRY))
     const withdrawal = leaving < 0 ? 0 : Math.sin(Math.PI * saturate(leaving / 1120))
     const gateGlow = age < 0 ? Math.max(arrival, withdrawal) * (effects.softFlashes ? .52 : .87) : 0
-    setScale(glare, age >= 0 && age < .46 ? (1 - age / .46) * 1.4 : (gateGlow + .65 * windup + 2.15 * discharge) * blink)
+    setScale(glare, age < 0 ? (gateGlow + .65 * windup + 2.15 * discharge) * blink : 0)
+    const flare = Transform.getMutable(burst)
+    const flash = age >= 0 && age < .30 ? (1 - smooth(age / .30)) ** .65 : 0
+    const radius = (effects.softFlashes ? .92 : 1.68) * flash
+    flare.position = point(guard.x, guard.y - .12, guard.z)
+    flare.scale = radius > .015 ? point(radius, radius, 1) : ZERO
     const ring = Transform.getMutable(strike)
     ring.position = point(guard.x, Y + .166, guard.z)
     const diameter = DRONE_STRIKE_RADIUS * 2
@@ -1773,13 +1770,15 @@ function buildAlienGuard(slot: number) {
     ring.scale = point(size, size, size)
     particles.forEach((entity, i) => {
       const part = Transform.getMutable(entity)
-      if (age < 0 || age > .55) { part.scale = ZERO; return }
-      const angle = i * TAU / 6
-      const travel = age * 3.8
-      part.position = point(guard.x + Math.cos(angle) * travel, guard.y + age - age * age * 4,
-        guard.z + Math.sin(angle) * travel)
-      part.scale = point(.09,.093,.28)
-      part.rotation = Quaternion.fromEulerDegrees(i*37+age*260, age*180, age*140)
+      if (age < 0 || age >= .58 || (effects.performance && i >= 3)) { part.scale = ZERO; return }
+      const azimuth = (i + (guard.id % 7) * .41) * TAU / particles.length
+      const travel = .15 + age * (2.2 + i * .17)
+      const fade = 1 - smooth((age - .105) / .475)
+      const lift = age * (1.36 + (i % 3) * .71) - age * age * 4.1
+      part.position = point(guard.x + Math.cos(azimuth) * travel, guard.y - .17 + lift,
+        guard.z + Math.sin(azimuth) * travel)
+      part.scale = point(.065 * fade, .072 * fade, (i % 3 ? .23 : .11) * fade)
+      part.rotation = Quaternion.fromEulerDegrees(20 - age * 115, 90 - azimuth * 180 / Math.PI, i * 41 + age * 205)
     })
   }
 }
@@ -1910,22 +1909,25 @@ function buildBarrage() {
 }
 
 function buildPressRails() {
+  const rails = group(ZERO, undefined, 'Press guide rails')
   for (const x of [7.25, 18.4, 29.6, 40.75]) {
-    box(point(x, PRESS_RAIL_Y, 24), point(.29, .47, 38.4), slate)
-    box(point(x, PRESS_RAIL_Y - .29, 24), point(.13, .074, 38.35), amber, undefined, .86)
+    box(point(x, PRESS_RAIL_Y, 24), point(.29, .47, 38.4), slate, rails)
+    box(point(x, PRESS_RAIL_Y - .29, 24), point(.13, .074, 38.35), amber, rails, .86)
   }
-  for (const z of [11.3, 22.9, 34.8]) box(point(CENTER, PRESS_RAIL_Y + .31, z), point(40, .31, .47), ink)
+  for (const z of [11.3, 22.9, 34.8]) box(point(CENTER, PRESS_RAIL_Y + .31, z), point(40, .31, .47), ink, rails)
+  return rails
 }
 
 function buildPress() {
   const head = model('foundry/press', ZERO, undefined, 'Foundry press')
+  Transform.getMutable(head).rotation = Quaternion.fromEulerDegrees(0, 180, 0)
   const collider = collisionBox(point(PRESS.width, PRESS.height, PRESS.depth), 'Seated press collider')
-  const pistons = [-1, 1].map(() => box(ZERO, ZERO, steel))
+  const pistons = [-1, 1].map(() => model('foundry/press-actuator', ZERO, undefined, 'Press actuator'))
   const shadow = glowPlane('foundry/danger', white, .91, 1.12)
   Transform.getMutable(shadow).rotation = horizontalPlane
   const heat = glowPlane('halo-radial', amber, .53, 1.62)
   Transform.getMutable(heat).rotation = horizontalPlane
-  const roofHeat = glowPlane('foundry/hot-metal', white, .96, 1.16)
+  const roofHeat = glowPlane('foundry/hot-metal', [1, .56, .34], .48, .77)
   Transform.getMutable(roofHeat).rotation = horizontalPlane
   const fire = flame('press')
   const smoke = [-1, 1].map(() => plume(.55))
@@ -1958,10 +1960,13 @@ function buildPress() {
     const t = Transform.getMutable(head)
     t.position = point(x, y, z)
     t.scale = ONE
+    const top = bottom + PRESS.height
+    const coupler = Math.min(PRESS_RAIL_Y, top - .052)
+    const reach = PRESS_RAIL_Y - coupler
     pistons.forEach((piston, i) => {
-      const sideX = x + (i === 0 ? -2.12 : 2.12)
-      segment(piston, point(sideX, PRESS_RAIL_Y, z),
-        point(sideX, Math.min(PRESS_RAIL_Y, bottom + PRESS.height - .17), z), .22)
+      const actuator = Transform.getMutable(piston)
+      actuator.position = point(x + (i === 0 ? -1.89 : 1.89), coupler + reach / 2, z)
+      actuator.scale = reach > .01 ? point(1, reach, 1) : ZERO
     })
     const danger = Transform.getMutable(shadow)
     danger.position = point(x, Y + .111, z)
@@ -1970,15 +1975,17 @@ function buildPress() {
     glow.position = point(x, Math.max(Y + .116, bottom - .19), z)
     const heatSize = (5.2 + (effects.softFlashes ? 0 : .24 * Math.sin(time * 11))) * (press.stage === 'impact' ? 1.22 : 1)
     glow.scale = point(heatSize, heatSize * .91, 1)
-    const top = bottom + PRESS.height
     const surface = Transform.getMutable(roofHeat)
-    surface.position = point(x, top + .022, z)
-    surface.scale = point(5.66, 4.81, 1)
+    surface.position = point(x, top + .019, z)
+    surface.scale = point(4.96, 4.14, 1)
     if (effects.performance) fire.hide()
     else {
-      const pulse = effects.softFlashes ? .96 : .89 + .13 * Math.sin(time * 7 + press.slot * 3.03) ** 2
-      const burst = press.stage === 'impact' ? 1.22 - press.progress * .29 : 1
-      fire.draw(point(x, top + .026, z), point(.96, pulse * burst, .89), time, press.slot * 2, false, effects.clockRate)
+      const descent = press.stage === 'warning' ? smooth(press.descentProgress) :
+        press.stage === 'retracting' ? 1 - smooth(press.progress) : 1
+      const flare = press.stage === 'impact' ? (1 - press.progress) * (effects.softFlashes ? .17 : .57) : 0
+      const flicker = effects.softFlashes ? 0 : Math.sin(time * 7 + press.slot * 3.03) * .08
+      const height = .76 + descent * .27 + flare + flicker
+      fire.draw(point(x, top - .033, z), point(.94, height, .94), time, press.slot * 2, false, effects.clockRate)
     }
     const ember = (time * 1.32 + press.slot * .28) % 1
     const chips = Transform.getMutable(sparks)
@@ -2031,7 +2038,7 @@ function buildWallImpact() {
   }
 }
 
-const reflectorFracture = [[.13, -.55], [.32, -.27], [.20, .13], [.49, .49]].map(([x, y]) =>
+const reflectorFracture = [[.64, -.34], [.44, -.31], [.19, -.11], [-.03, .05]].map(([x, y]) =>
   point(x * GLASS_HALF_WIDTH, y * GLASS_HALF_HEIGHT, -GLASS_HALF_THICKNESS - .02))
 const reflectorScale = point(GLASS_HALF_WIDTH, GLASS_HALF_HEIGHT, GLASS_HALF_THICKNESS)
 
@@ -2456,12 +2463,7 @@ const CANAL_CIVILIAN_SCALE = .84
 const cityVehicles = ['taxi', 'patrol', 'cargo', 'ferry'].flatMap(name =>
   ['colony-cinematic-' + name, 'colony-cinematic-' + name + '-lights'])
 const cityFragments = ['1', '2', '3'].map(index => 'colony-streetscape-fragment-' + index)
-const kenneyCity = 'third-party/kenney-meridian/'
-const importedTowers = [
-  { district: 0, model: 'relay-annex', x: -2.84, y: 2.49, z: -1.69, scale: .79, yaw: 90 },
-  { district: 6, model: 'canal-spire', x: -.73, y: 3.49, z: 2.24, scale: .76, yaw: 0 },
-  { district: 8, model: 'habitat-tower', x: 4.40, y: .05, z: 4.62, scale: 1.36, yaw: -90 },
-] as const
+const meridianUrban = 'meridian-urban/'
 const cityStrike = point(CENTER, COLONY_GROUND + .07, CENTER)
 const cityOrigin = point(CENTER, COLONY_GROUND, CENTER)
 const towerCrown = point(0, 6.74, 0)
@@ -2570,7 +2572,8 @@ function buildInvasion(city: Entity, shot: ColonyShot) {
     smoke: [-1, 0, 1].map(() => glowPlane('foundry/smoke', [.37, .26, .30], .88, .24)),
     shock: glowPlane('foundry/alignment', amber, .76, 1.43),
     hullFire: [-1, 0, 1].map(() => glowPlane('halo-radial', amber, .78, 1.72)),
-    fragments: Array.from({ length: 9 }, (_, i) => box(ZERO, ZERO, i % 3 ? steel : amber, city, i % 3 ? .45 : 1.25)),
+    fragments: Array.from({ length: 9 }, () =>
+      model('foundry/warship-fragment', ZERO, city, 'Ruptured warship armor')),
   } : undefined
   if (escape) for (const entity of [escape.exhaust, escape.flare, escape.shock, ...escape.hullFire, ...escape.smoke]) {
     Transform.getMutable(entity).parent = city
@@ -2625,17 +2628,17 @@ function buildInvasion(city: Entity, shot: ColonyShot) {
       const exhaust = Transform.getMutable(escape.exhaust)
       exhaust.position = Vector3.add(skiff.position, Vector3.rotate(point(0, .16, 1.16), skiff.rotation))
       const plume = visible ? .95 + Math.sin(departing * 17) * (effects.softFlashes ? .03 : .17) : 0
-      exhaust.scale = point(plume * 1.8, plume * .63, 1)
+      exhaust.scale = point(plume * 2.35, plume * .58, 1)
 
       const origin = Vector3.subtract(victoryFlyby(VICTORY_TIMING.detonation).warship, cityOrigin)
-      const flash = blastAge < 0 ? 0 : Math.sin(Math.PI * saturate(blastAge / .86))
+      const flash = blastAge < 0 ? 0 : Math.sin(Math.PI * saturate(blastAge / .76))
       const lightLevel = effects.softFlashes ? .45 : 1
       const blast = Transform.getMutable(escape.flare)
       blast.position = origin
-      blast.scale = point(flash * 16.5 * lightLevel, flash * 16 * lightLevel, 1)
+      blast.scale = point(flash * 12.8 * lightLevel, flash * 9.5 * lightLevel, 1)
       const shock = Transform.getMutable(escape.shock)
       shock.position = origin
-      const spread = (10 + Math.max(0, blastAge) * 15) * Math.sin(Math.PI * saturate(blastAge / 1.5))
+      const spread = (10 + Math.max(0, blastAge) * 11) * Math.sin(Math.PI * saturate(blastAge / 1.5))
       shock.scale = point(spread * lightLevel, spread * .72 * lightLevel, 1)
       escape.hullFire.forEach((id, index) => {
         const t = Transform.getMutable(id)
@@ -2644,7 +2647,7 @@ function buildInvasion(city: Entity, shot: ColonyShot) {
         const expansion = Math.max(0, blastAge)
         t.position = Vector3.add(blastAge < 0 ? hull.position : origin,
           point(offset * (4.2 + expansion * 3.1), index * .51 + blastAge * 1.5, -2.25 - index * .55))
-        t.scale = point(burn * (8.7 + expansion * 2) * lightLevel, burn * 6.6 * lightLevel, 1)
+        t.scale = point(burn * (7.2 + expansion * 2.6) * lightLevel, burn * (4.4 + index * .87) * lightLevel, 1)
       })
       escape.smoke.forEach((id, index) => {
         const offset = index - 1
@@ -2666,7 +2669,7 @@ function buildInvasion(city: Entity, shot: ColonyShot) {
           (1.8 + i % 4) * elapsed - 2.9 * elapsed ** 2, Math.sin(angle) * speed * elapsed))
         t.rotation = Quaternion.fromEulerDegrees(elapsed * 230 + i * 13, i * 75 + elapsed * 148, elapsed * 85)
         const debris = (i < 3 ? .92 + i * .16 : .28 + (i % 3) * .22) * (1 - smooth((elapsed - .95) / .67))
-        t.scale = point(debris * 2.4, debris, debris * 1.4)
+        t.scale = point(debris * 2.15, debris * (i % 3 ? .53 : .93), debris * 1.25)
       })
     }
     boarding?.(age, effects)
@@ -2820,17 +2823,35 @@ function buildMeridianTransit(city: Entity, shot: ColonyShot) {
 
 function buildColonySequence(shot: ColonyShot) {
   const city = group(cityOrigin, undefined, 'Meridian cinematic')
-  model('foundry/colony-streets', ZERO, city, 'Meridian canal and boulevards')
-  const powerGrid = powerSectorOffsets.map((_, i) => model('foundry/colony-lights-' + (i + 1), ZERO, city,
-    'Meridian light sector ' + (i + 1)))
+  model('foundry/' + meridianUrban + 'avenues', ZERO, city, 'Meridian boulevards and stonework')
+  const streetLights = model('foundry/' + meridianUrban + 'avenues-lights', ZERO, city, 'Meridian avenue lamps')
+  const avenueLightPools = group(ZERO, city, 'Avenue lamp pools')
+  for (const [x, z] of [[-10.57, -7.71], [-4.19, -8.20], [-4.23, 1.86], [9.38, 7.83], [4.78, -7.86], [2.99, 5.13]]) {
+    const pool = glowPlane('halo-radial', [1, .65, .33], .30, .44)
+    const transform = Transform.getMutable(pool)
+    transform.parent = avenueLightPools
+    transform.position = point(x, .056, z)
+    transform.rotation = horizontalPlane
+    transform.scale = point(1.58, 1.22, 1)
+  }
   model('foundry/colony-streetscape', ZERO, city, 'Meridian canal quays and crossings')
   const crossingLights = model('foundry/colony-streetscape-lights', ZERO, city, 'Meridian quay lights')
-  const streetLights = model('foundry/colony-signage', ZERO, city, 'Meridian street lights')
+  // Reflections follow the same circuit as the quay fittings during the blackout.
+  const quayReflections = group(ZERO, city, 'Canal reflections from the quay')
+  for (const [x, z, warmth] of [[-8.12, -4.03, 1], [-7.73, -1.68, 0], [-6.34, 4.81, 1], [-6.71, 6.95, 0]]) {
+    const glint = glowPlane('halo-radial', warmth ? [1, .53, .23] : [.35, .62, .88], .26, .26)
+    const pose = Transform.getMutable(glint)
+    pose.parent = quayReflections
+    pose.position = point(x, .101, z)
+    pose.rotation = horizontalPlane
+    pose.scale = point(warmth ? .48 : .38, warmth ? 4.18 : 3.10, 1)
+  }
   const streetDamage = shot === 'strike' ? model('foundry/colony-streetscape-damage', ZERO, city, 'Meridian strike rubble') : undefined
   if (streetDamage) setScale(streetDamage, 0)
   const invasion = buildInvasion(city, shot)
   const transit = buildMeridianTransit(city, shot)
   model('foundry/colony-night', ZERO, city, 'Meridian night vault')
+  model('foundry/' + meridianUrban + 'skyline', ZERO, city, 'Distant Meridian skyline')
   const distanceHaze = model('foundry/colony-fog', ZERO, city, 'Meridian distant haze')
   const cityHaze = model('foundry/colony-fog', ZERO, city, 'Meridian drifting haze')
   function driftHaze(age: number, effects: SceneEffects, smoke = 0) {
@@ -2840,35 +2861,28 @@ function buildColonySequence(shot: ColonyShot) {
     far.rotation = Quaternion.fromEulerDegrees(0, 23 + age * .42, 0)
     const near = Transform.getMutable(cityHaze)
     near.position = point(0, -.39 + .32 * smoke + .16 * Math.sin(age * .31), 0)
-    near.scale = effects.performance ? ZERO : point(.87, .65 + .29 * smoke, .87)
+    near.scale = effects.performance ? ZERO : point(.92, .66 + .29 * smoke, .92)
     near.rotation = Quaternion.fromEulerDegrees(0, 120 - age * .68, 0)
   }
   const districts = Array.from({ length: 9 }, (_, i) => {
     const x = (i % 3 - 1) * 13, z = (Math.floor(i / 3) - 1) * 13
     const id = group(point(x, 0, z), city, 'Meridian district ' + (i + 1))
-    model('foundry/colony-district-' + i, ZERO, id)
-    model('foundry/colony-architecture-' + i, ZERO, id)
-    const lights = model('foundry/colony-architecture-light-' + i, ZERO, id)
-    const imported = importedTowers.find(entry => entry.district === i)
-    if (imported) {
-      const building = model('foundry/' + kenneyCity + imported.model, point(imported.x, imported.y, imported.z), id)
-      Transform.getMutable(building).rotation = Quaternion.fromEulerDegrees(0, imported.yaw, 0)
-      setScale(building, imported.scale)
-    }
+    model('foundry/' + meridianUrban + 'block-' + i, ZERO, id, 'Meridian architecture ' + (i + 1))
+    const lights = model('foundry/' + meridianUrban + 'block-' + i + '-lights', ZERO, id)
     const distance = Math.hypot(x, z)
     const sector = distance < 6.5 ? 0 : distance < 16 ? 1 : 2
     return { x, z, id, lights, sector }
   })
   const tower = group(ZERO, city, 'Colony signal tower')
-  model('foundry/colony-tower', ZERO, tower)
-  model('foundry/colony-signal-fittings', ZERO, tower)
-  const towerLights = model('foundry/colony-signal-lights', ZERO, tower)
+  model('foundry/' + meridianUrban + 'relay', ZERO, tower)
+  const towerLights = model('foundry/' + meridianUrban + 'relay-lights', ZERO, tower)
   function power(sectorOn: (sector: number) => boolean) {
-    powerGrid.forEach((id, i) => setScale(id, sectorOn(i) ? 1 : 0))
     districts.forEach(({ lights, sector }) => setScale(lights, sectorOn(sector) ? 1 : 0))
     setScale(towerLights, sectorOn(0) ? 1 : 0)
     setScale(crossingLights, sectorOn(1) ? 1 : 0)
+    setScale(quayReflections, sectorOn(1) ? 1 : 0)
     setScale(streetLights, sectorOn(1) ? 1 : 0)
+    setScale(avenueLightPools, sectorOn(1) ? 1 : 0)
   }
   const traffic = MERIDIAN_ROADS.map(lane => {
     const asset = 'foundry/colony-cinematic-' + lane.vehicle
@@ -2976,9 +2990,14 @@ function buildColonySequence(shot: ColonyShot) {
     }
   }
 
-  const core = box(ZERO, ZERO, [1, .89, .64], undefined, 3.55)
-  const hotCollar = box(ZERO, ZERO, amber, undefined, 2.95, .84)
-  const sheath = box(ZERO, ZERO, red, undefined, 1.85, .61)
+  const beamLayers = [
+    { id: cylinder(ZERO, ZERO, [1, .89, .64], undefined, 3.55), diameter: .59 },
+    { id: cylinder(ZERO, ZERO, amber, undefined, 2.46, .79), diameter: 1.11 },
+    { id: cylinder(ZERO, ZERO, red, undefined, 1.15, .34), diameter: 1.96 },
+  ]
+  const beamAxis = Quaternion.fromEulerDegrees(90, 0, 0)
+  const beamSpan = glowPlane('halo-radial', amber, .36, .74)
+  Billboard.create(beamSpan)
   const bloom = glowPlane('halo-radial', amber, .88, 1.48)
   Billboard.create(bloom)
   const wave = glowPlane('foundry/colony-streetscape-shock', amber, .91, 1.52)
@@ -3023,7 +3042,7 @@ function buildColonySequence(shot: ColonyShot) {
     const impact = age - DEFEAT_TIMING.impact
     const after = Math.min(9.0, Math.max(0, impact))
     const strike = cityStrike
-    const limit = effects.softFlashes ? .51 : 1
+    const limit = effects.softFlashes ? .38 : 1
     const pulse = impact >= 0 ? Math.exp(-after * 4.9) : 0
     const travel = saturate((age - DEFEAT_TIMING.launch) / (DEFEAT_TIMING.impact - DEFEAT_TIMING.launch))
     const head = Vector3.lerp(muzzle, towerTarget, .57 * travel + .43 * travel ** 2)
@@ -3031,13 +3050,21 @@ function buildColonySequence(shot: ColonyShot) {
     const thickness = .63 + .41 * smooth(travel)
     const fade = 1 - smooth((impact - .35) / .59)
     const active = travel > 0 && fade > .006
-    if (active) {
-      segment(core, muzzle, head, thickness * fade * .54)
-      segment(hotCollar, muzzle, head, thickness * fade * 1.28)
-      segment(sheath, muzzle, head, thickness * fade * 2.57)
-    } else {
-      for (const id of [core, hotCollar, sheath]) setScale(id, 0)
+    const beamRotation = active ? Quaternion.multiply(Quaternion.fromLookAt(muzzle, head), beamAxis) : IDENTITY
+    const midpoint = Vector3.lerp(muzzle, head, .5)
+    const span = Vector3.distance(muzzle, head)
+    for (const { id, diameter } of beamLayers) {
+      if (!active) { setScale(id, 0); continue }
+      const tube = Transform.getMutable(id)
+      const radius = diameter * thickness * fade * (effects.softFlashes ? .79 : 1)
+      tube.position = midpoint
+      tube.rotation = beamRotation
+      tube.scale = point(radius, span, radius)
     }
+    const scatter = Transform.getMutable(beamSpan)
+    scatter.position = head
+    const flareSize = active && !effects.performance ? fade * (2 + 1.22 * travel) * limit : 0
+    scatter.scale = point(flareSize, flareSize, 1)
     const flash = Transform.getMutable(bloom)
     flash.position = head
     const glow = (pulse * 13 + (active ? (3.33 + travel * 1.5) * fade : 0)) * limit
@@ -3059,11 +3086,11 @@ function buildColonySequence(shot: ColonyShot) {
     waveFront.scale = point(ripple, ripple, 1)
     waveDust.forEach(({ id, angle }, i) => {
       const radial = Math.max(0, radius - 1.02 - (i % 3) * .23)
-      const spread = smooth(impact / .32) * (1 - smooth((impact - 1.54) / 1.01))
+      const spread = smooth((impact - .10) / .46) * (1 - smooth((impact - 1.65) / 1.16))
       const t = Transform.getMutable(id)
-      t.position = point(strike.x + Math.cos(angle) * radial, strike.y + .20 + spread * .62,
+      t.position = point(strike.x + Math.cos(angle) * radial, strike.y + .19 + spread * .36,
         strike.z + Math.sin(angle) * radial)
-      t.scale = effects.performance && i > 2 ? ZERO : point(spread * (2.35 + i % 3), spread * 1.65, 1)
+      t.scale = effects.performance && i > 2 ? ZERO : point(spread * (2.65 + i % 3), spread * 1.29, 1)
     })
     toppledSignals.forEach(({ id, x, z }, i) => {
       const touch = (Math.hypot(x, z) - 1) / 8.9
@@ -3170,7 +3197,7 @@ function buildArena(tileSupports: readonly Entity[]) {
   const forge = buildForge()
   const foundryHeat = buildFoundryHeat()
   const drawScars = buildHeatMarks()
-  buildPressRails()
+  const rails = buildPressRails()
   const presses = Array.from({ length: MAX_PRESSES }, buildPress)
   const roof = buildWallImpact()
   model('foundry/ironwork', ZERO, undefined, 'Chutes, braces and docks')
@@ -3198,6 +3225,8 @@ function buildArena(tileSupports: readonly Entity[]) {
     forge(frame, time, effects)
     foundryHeat(time, effects)
     drawScars(frame, now, time, effects)
+    // Keep the raised camera's view of the cannon clear after combat.
+    setScale(rails, frame.resultAge === undefined ? 1 : 0)
     presses.forEach((render, i) => render(frame.presses.find(press => press.slot === i), time, effects, effects.playerFeet))
     roof(frame.roof, effects)
     if (frame.collapse !== previousCollapse || frame.collapse.length !== previousDropCount) {
@@ -3212,7 +3241,7 @@ function buildArena(tileSupports: readonly Entity[]) {
     glass.forEach((render, i) => render(frame.glass.find(piece => piece.id % 3 === i), frame, time, effects))
     const iris = boss(frame, now, time, delta, gaze, effects)
     drawShield(frame, now, time, delta)
-    reflection(frame, time, attackVisibility, effects)
+    reflection(frame, iris, time, attackVisibility, effects)
     const hazards = attackVisibility > .08 ? frame.hazards : []
     const impacts = hazards.filter((hazard): hazard is Extract<Hazard, { kind: 'blast' }> => hazard.kind === 'blast')
     const beams = hazards.filter((hazard): hazard is Extract<Hazard, { kind: 'laser' }> => hazard.kind === 'laser')
@@ -3237,7 +3266,6 @@ function buildArena(tileSupports: readonly Entity[]) {
 }
 
 const ceremonyDeck = point(CENTER, COLONY_GROUND + .8, 24)
-const ceremonySize = point(12.55, .4, 11.84)
 const guestLooks = [
   ['semi_afro', 'f_blue_jacket', 'hip_hop_joggers', 'sport_black_shoes'],
   ['hair_bun', 'Red_topcoat', 'distressed_black_Jeans', 'sport_blue_shoes'],
@@ -3328,6 +3356,10 @@ function buildPartyBuffet(stage: Entity, x: number, drinks: boolean) {
   box(point(0, top + .073, 0), point(2.37, .024, .74), drinks ? tealFabric : blush, table)
   box(point(0, .74, -.43), point(2.37, .31, .02), drinks ? tealFabric : blush, table)
   box(point(0, .60, -.443), point(2.37, .024, .014), linen, table, .12)
+  for (const side of [-1, 1]) {
+    box(point(side * .91, top + .087, 0), point(.028, .012, .72), linen, table, .13)
+    box(point(side * 1.02, .75, -.447), point(.044, .28, .013), linen, table, .14)
+  }
   const tray = top + .09
   if (drinks) {
     const sodas: RGB[] = [[.61, .13, .16], [.13, .46, .25], [.92, .38, .083], [.23, .40, .71], [.48, .18, .48]]
@@ -3367,15 +3399,7 @@ function buildPartyBuffet(stage: Entity, x: number, drinks: boolean) {
 }
 
 function buildPartyRoom(stage: Entity) {
-  box(ZERO, ceremonySize, timber, stage)
-  for (let row = 0; row < 16; row++) {
-    const z = -5.62 + row * .747
-    for (let col = 0; col < 4; col++) {
-      const x = (col - 1.5) * 3.135
-      const shade = .86 + ((row * 3 + col * 7) % 9) * .04
-      box(point(x, .206, z), point(3.12, .019, .738), [.49 * shade, .30 * shade, .19 * shade], stage, .28)
-    }
-  }
+  model('foundry/celebration-interior', ZERO, stage, 'Hard victory hardwood and upholstery')
   box(point(0, 2.53, 5.63), point(12.6, 4.64, .24), plaster, stage, .14)
   box(point(0, 2.53, -5.88), point(12.6, 4.64, .24), plaster, stage, .1)
   box(point(0, 4.87, -.12), point(12.62, .18, 11.75), linen, stage, .08)
@@ -3399,7 +3423,7 @@ function buildPartyRoom(stage: Entity) {
     cylinder(point(x, 4.38, 1.62), point(.053, .38, .053), timber, stage)
     cylinder(point(x, 4.17, 1.62), point(.61, .17, .61), tealFabric, stage)
     cylinder(point(x, 4.075, 1.62), point(.48, .047, .48), linen, stage, .85)
-    light(Vector3.add(ceremonyDeck, point(x, 3.93, 1.56)), [1, .78, .60], 890, 8)
+    light(Vector3.add(ceremonyDeck, point(x, 3.93, 1.56)), [1, .72, .47], 950, 7.4)
   }
 
   box(point(0, .228, .48), point(8.14, .023, 4.22), tealFabric, stage, .08)
@@ -3410,17 +3434,6 @@ function buildPartyRoom(stage: Entity) {
       box(point(-3.15 + i * 1.05, .25, .48 + side * 1.77), point(.23, .016, .045), [.66, .49, .30], stage, .12)
     }
   }
-
-  const couch = group(point(0, .20, 4.63), stage, 'Living room sofa')
-  box(point(0, .26, 0), point(3.84, .42, .97), tealFabric, couch)
-  box(point(0, .77, .40), point(3.83, .91, .27), tealFabric, couch)
-  for (const side of [-1, 1]) {
-    box(point(side * 1.80, .61, 0), point(.28, .65, 1.00), tealFabric, couch)
-    for (const z of [-.32, .32]) box(point(side * 1.65, .07, z), point(.14, .14, .13), timber, couch)
-    const cushion = box(point(side * 1.19, .80, .19), point(.55, .50, .18), side < 0 ? blush : linen, couch)
-    Transform.getMutable(cushion).rotation = Quaternion.fromEulerDegrees(-9, 0, side * 13)
-  }
-  for (const x of [-1.04, 0, 1.04]) box(point(x, .53, -.07), point(1.01, .20, .80), [.13, .39, .36], couch)
 
   const pictureColors: RGB[] = [tealFabric, blush, [.67, .43, .17]]
   for (const [i, x] of [-4.58, 0, 4.58].entries()) {
@@ -3525,18 +3538,19 @@ function buildHardCelebration() {
 }
 
 const stageModels = [
-  'colony-streets', 'colony-night', 'colony-fog', 'colony-tower', ...cityVehicles,
+  'celebration-interior', 'warship-fragment',
+  'colony-night', 'colony-fog', ...cityVehicles,
   'colony-streetscape', 'colony-streetscape-lights', 'colony-streetscape-damage',
   'colony-streetscape-signal', 'colony-streetscape-rupture', ...cityFragments,
-  'colony-signal-fittings', 'colony-signal-lights', ...importedTowers.map(entry => kenneyCity + entry.model),
   'alien-warship', 'warship-breach-panel', 'orbital-emitter', 'orbital-emitter-cold', 'boarding-skiff',
   'colony-station', 'colony-station-lights', 'colony-civil-adult', 'colony-civil-child',
-  'colony-lights-1', 'colony-lights-2', 'colony-lights-3', 'colony-signage',
-  ...Array.from({ length: 9 }, (_, i) =>
-    ['colony-district-' + i, 'colony-architecture-' + i, 'colony-architecture-light-' + i]).flat(),
-  'frame', 'plate', 'accelerator', 'rotor', 'orbital-receiver', ...sentinelParts, sentinelMissile, 'press',
-  'ironwork', 'reflector-panel',
-  'aft-bulkhead', 'foundry-deck', 'cannon-relay', 'security-hatch',
+  ...['avenues', 'avenues-lights', 'skyline', 'relay', 'relay-lights',
+    ...Array.from({ length: 9 }, (_, i) => ['block-' + i, 'block-' + i + '-lights']).flat(),
+  ].map(name => meridianUrban + name),
+  'frame', 'plate', 'accelerator', 'rotor', 'orbital-receiver', ...sentinelAssets, sentinelMissile, 'press',
+  'ironwork', 'reflector-panel', 'guide', 'press-actuator', 'platen-flame', 'alien-guard',
+  'aft-bulkhead', 'cannon-relay', 'security-hatch', 'coolant-turbine',
+  'coolant-turbine-rotor', 'crucible-ribs',
 ]
 
 export function buildWorld() {
@@ -3570,7 +3584,9 @@ export function buildWorld() {
     entryHold.forEach(({ collider, at }) => placeCollider(collider, hold ? at : undefined))
   }
   const preloads = [...stageModels.map(asset => 'assets/foundry/' + asset + '.glb'),
-    'assets/foundry/colony-streetscape-shock.png', 'assets/foundry/colony-streetscape-burn.png']
+    'assets/foundry/colony-streetscape-shock.png', 'assets/foundry/colony-streetscape-burn.png',
+    'assets/foundry/sentinel-ash/reactor.png', 'assets/foundry/sentinel-ash/foundry-patina.jpg',
+    'assets/foundry/arena-surfaces.jpg', 'assets/foundry/arena-normals.jpg', 'assets/foundry/platen-flame.png']
   for (let start = 0; start < preloads.length; start += 40)
     AssetLoad.create(engine.addEntity(), { assets: preloads.slice(start, start + 40) })
   const arena = stageVisual(() => buildArena(tileSupports))

@@ -22,7 +22,7 @@ The Vector Sentinel hits the bulkhead and panes crash onto the deck. Put a pane 
 
 | Get behind the glass | Find a route through the Last Stand |
 | --- | --- |
-| ![Explorer capture of the Sentinel’s beam striking fallen glass with the defender sheltered behind it](docs/images/10-glass-rebound.webp) | ![Explorer capture of the red-eyed Sentinel above marked missile impacts, press warnings and broken platforms](docs/images/11-last-stand.webp) |
+| ![The rebuilt Vector Sentinel, with soot-stained armor and four articulated claws](docs/images/21-vector-sentinel.webp) | ![A foundry press burns above the collapsing cannon deck as the Sentinel's beam meets fallen glass](docs/images/16-cannon-chamber.webp) |
 | Cyan floor cues show the sheltered side. The first clean rebound briefly slows the whole encounter to show the hit. | The deck comes apart, the Sentinel tracks surviving defenders, and every intact tile changes your options. |
 
 ## Five phases, one fight
@@ -53,9 +53,13 @@ For co-op, enter the same World, choose the same difficulty and have everyone se
 
 ## Development timeline
 
+| Meridian's canal | Boarding the warship | Orbital cannon strike |
+| --- | --- | --- |
+| ![Boats and lit apartment blocks along Meridian's canal](docs/images/17-meridian-canal.webp) | ![The boarding skiff flies beneath the alien warship](docs/images/18-boarding-breach.webp) | ![The warship's cannon fires into the city](docs/images/19-orbital-strike.webp) |
+
 | Early beam rebound tests | The city under the orbital cannon |
 | --- | --- |
-| ![An early arena and an early Sentinel testing a beam rebound](docs/images/03-first-foundry.jpg) | ![The modeled city, street lights and canal beneath the alien warship in Decentraland Explorer](docs/images/08-final-meridian.jpg) |
+| ![An early arena and an early Sentinel testing a beam rebound](docs/images/03-first-foundry.jpg) | ![The rebuilt city lights return beneath the orbital cannon](docs/images/20-meridian-relief.webp) |
 
 An internal prototype established movement, warnings and floor collapse. Development of the standalone jam scene began on November 24, 2026 UTC. We built the final encounter, foundry, cinematics and adaptive score around the beam rebound. [Illustrated development timeline](docs/DEVELOPMENT.md)
 
