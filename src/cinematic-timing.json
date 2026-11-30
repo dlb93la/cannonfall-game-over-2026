@@ -1,0 +1,36 @@
+{
+  "opening": {
+    "threat": 4,
+    "targetLock": 5.25,
+    "boarding": 7.65,
+    "breach": 10.65,
+    "foundry": 12.65,
+    "deck": 14.55,
+    "sentinel": 16.45,
+    "chargeOrder": 20.4,
+    "handoff": 25.2,
+    "results": 28
+  },
+  "victory": {
+    "failure": 0.72,
+    "drop": 2.35,
+    "rupture": 4.3,
+    "surface": 8.5,
+    "escape": 8.8,
+    "detonation": 11.05,
+    "relief": 12,
+    "traffic": 17,
+    "signal": 21.5,
+    "results": 29
+  },
+  "defeat": {
+    "aim": 2,
+    "feed": 4.6,
+    "city": 7,
+    "launch": 9.2,
+    "impact": 10.5,
+    "wreck": 16,
+    "signalLost": 23,
+    "results": 31
+  }
+}

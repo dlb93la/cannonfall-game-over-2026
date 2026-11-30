@@ -1,0 +1,17 @@
+{
+  "name": "cannonfall-sdk7",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "sdk-commands build",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test qa/*.test.cjs",
+    "start": "sdk-commands start --port 8057"
+  },
+  "devDependencies": {
+    "@dcl/js-runtime": "7.27.0",
+    "@dcl/sdk": "7.27.0",
+    "@dcl/sdk-commands": "7.27.0",
+    "typescript": "5.3.3"
+  }
+}

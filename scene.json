@@ -1,0 +1,58 @@
+{
+  "ecs7": true,
+  "runtimeVersion": "7",
+  "display": {
+    "title": "Cannonfall",
+    "description": "Board the warship. Turn the Sentinel’s beam against it before the orbital cannon fires on the city. Fight solo or with up to three teammates.",
+    "navmapThumbnail": "assets/foundry/cannonfall-world.png"
+  },
+  "owner": "",
+  "contact": {
+    "name": "",
+    "email": ""
+  },
+  "main": "bin/index.js",
+  "tags": [
+    "game",
+    "boss-fight",
+    "sci-fi"
+  ],
+  "scene": {
+    "base": "0,0",
+    "parcels": [
+      "0,0",
+      "1,0",
+      "2,0",
+      "0,1",
+      "1,1",
+      "2,1",
+      "0,2",
+      "1,2",
+      "2,2"
+    ]
+  },
+  "worldConfiguration": {
+    "name": "leined.dcl.eth"
+  },
+  "spawnPoints": [
+    {
+      "name": "Entrance",
+      "default": true,
+      "position": {
+        "x": 24,
+        "y": 10.2,
+        "z": 9
+      },
+      "cameraTarget": {
+        "x": 24,
+        "y": 16,
+        "z": 30
+      }
+    }
+  ],
+  "requiredPermissions": [
+    "ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE",
+    "ALLOW_TO_TRIGGER_AVATAR_EMOTE"
+  ],
+  "landscapeTerrain": false
+}
